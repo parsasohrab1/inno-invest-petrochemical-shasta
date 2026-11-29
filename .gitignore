@@ -1,6 +1,30 @@
+# Python
 __pycache__/
 .pytest_cache/
 .venv/
 *.pyc
 .coverage
 htmlcov/
+
+# Node
+node_modules/
+dist/
+build/
+
+# Runtime data
+backend/data/
+*.tmp
+
+# Environment and secrets
+.env
+.env.*
+
+# Logs
+*.log
+npm-debug.log*
+
+# OS and editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
