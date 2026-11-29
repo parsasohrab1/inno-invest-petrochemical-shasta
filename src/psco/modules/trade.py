@@ -1,0 +1,141 @@
+"""Feedstock purchases and product sales for each investee.
+
+Extra feedstock is recommended only for a development project the capital
+allocation has actually funded. A rejected project does not justify buying
+more raw material. If the latest spread move is led by a falling product
+price, current output should be sold rather than stored.
+"""
+
+from __future__ import annotations
+
+from psco.modules.spread_forecast import decompose_last_change
+
+
+def _funded_map(allocation: dict) -> dict:
+    return {item["id"]: item for item in allocation.get("allocations", [])}
+
+
+def assess_trade(book: dict, allocation: dict) -> dict:
+    series = book["series"]
+    last = len(book["periods"]) - 1
+    funded = _funded_map(allocation)
+    companies = []
+    for company in book["companies"]:
+        companies.append(_company_trade(company, book, series, last, funded))
+    buys = [item for item in companies if item["feed_action"] == "buy"]
+    holds = [item for item in companies if item["feed_action"] != "buy"]
+    parts = []
+    if buys:
+        parts.append(
+            "خرید اضافه مواد خام: "
+            + "؛ ".join(f"{item['feedstock']} برای {item['strategy_names']}" for item in buys)
+            + "."
+        )
+    if holds:
+        parts.append(
+            "خرید اضافه نشود: "
+            + "؛ ".join(item["feedstock"] for item in holds)
+            + "."
+        )
+    sellers = [item for item in companies if item["product_action"] == "sell_down"]
+    if sellers:
+        parts.append(
+            "فروش موجودی محصول به‌خاطر افت قیمت: "
+            + "، ".join(item["product"] for item in sellers)
+            + "."
+        )
+    extras = [item for item in companies if item["extra_sales_ton"] > 0]
+    if extras:
+        parts.append(
+            "فروش اضافه پس از راه‌اندازی طرح: "
+            + "؛ ".join(f"{item['product']} {item['extra_sales_ton']:,.0f} تن در فصل" for item in extras)
+            + "."
+        )
+    return {
+        "companies": companies,
+        "buy_count": len(buys),
+        "hold_count": len(holds),
+        "headline": " ".join(parts),
+        "rule": (
+            "حجم خرید خوراک از برنامه تولید فعلی به‌علاوه افزایش حجم طرح‌های مصوب می‌آید. "
+            "طرح ردشده خوراک اضافه نمی‌گیرد. اگر افت قیمت محصول محرک غالب باشد، موجودی فروخته می‌شود."
+        ),
+    }
+
+
+def _company_trade(company: dict, book: dict, series: dict, last: int, funded: dict) -> dict:
+    cause = decompose_last_change(company, book)
+    product_price = series[company["product_series"]][last]
+    feed_price = series[company["feed_series"]][last]
+    sales_ton = company["volume_ton_q"]
+    feed_ton = sales_ton * company["feed_factor"]
+    adopted = []
+    rejected = []
+    extra_sales = 0.0
+    for option in book.get("options", []):
+        if option.get("company_id") != company["id"] or option.get("kind") != "development":
+            continue
+        choice = funded.get(option["id"])
+        fraction = choice["fraction"] if choice else 0.0
+        if fraction > 0:
+            adopted.append(option["name"])
+            extra_sales += option.get("volume_uplift_ton_q", 0) * fraction
+        else:
+            rejected.append(option["name"])
+    extra_feed = extra_sales * company["feed_factor"]
+    price_drop = cause["dominant_driver"] == "قیمت محصول" and cause["change"] < 0
+    feed_pressure = cause["dominant_driver"] == "خوراک" and cause["change"] < 0
+
+    if extra_feed > 0:
+        feed_action = "buy"
+        when = "برای دوره پس از ساخت"
+        feed_text = (
+            f"خرید اضافه {company['feedstock']}: {extra_feed:,.0f} تن در فصل {when}، "
+            f"به خاطر {' و '.join(adopted)}. "
+            f"برنامه جاری {feed_ton:,.0f} تن جدا می‌ماند."
+        )
+    elif feed_pressure:
+        feed_action = "cover"
+        feed_text = (
+            f"فشار {company['feedstock']} غالب است. خرید جاری {feed_ton:,.0f} تن پوشش شود و زیاد نشود."
+        )
+    else:
+        feed_action = "hold"
+        feed_text = f"خرید {company['feedstock']} در حد برنامه تولید، {feed_ton:,.0f} تن در فصل، بماند."
+    if adopted and extra_feed == 0:
+        feed_text += f" استراتژی مصوب ({' و '.join(adopted)}) حجم خوراک را زیاد نمی‌کند."
+    if rejected:
+        feed_text += f" برای طرح ردشده ({'؛ '.join(rejected)}) خوراک اضافه خریده نشود."
+
+    if price_drop:
+        product_action = "sell_down"
+        product_text = (
+            f"فروش {company['product']}: موجودی انبار عرضه شود و تولید جاری {sales_ton:,.0f} تن ذخیره نشود."
+        )
+    else:
+        product_action = "steady"
+        product_text = f"فروش {company['product']} در حد برنامه جاری {sales_ton:,.0f} تن بماند."
+    if extra_sales > 0:
+        product_text += f" پس از راه‌اندازی، {extra_sales:,.0f} تن فروش اضافه در هر فصل برنامه‌ریزی شود."
+
+    return {
+        "id": company["id"],
+        "name": company["name"],
+        "product": company["product"],
+        "feedstock": company["feedstock"],
+        "feed_ton": round(feed_ton, 2),
+        "feed_price": round(feed_price, 2),
+        "feed_usd": round(feed_price * feed_ton, 2),
+        "sales_ton": round(sales_ton, 2),
+        "product_price": round(product_price, 2),
+        "sales_usd": round(product_price * sales_ton, 2),
+        "extra_feed_ton": round(extra_feed, 2),
+        "extra_sales_ton": round(extra_sales, 2),
+        "feed_action": feed_action,
+        "product_action": product_action,
+        "strategy_names": " و ".join(adopted) if adopted else "بدون طرح مصوب",
+        "rejected_names": rejected,
+        "feed_text": feed_text,
+        "product_text": product_text,
+        "dominant_driver": cause["dominant_driver"],
+    }

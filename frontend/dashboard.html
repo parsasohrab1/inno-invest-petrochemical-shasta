@@ -1,0 +1,1585 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>PSCO | پیش‌بینی اسپرد و تخصیص سرمایه</title>
+  <style>
+    :root {
+      --ink: #1c2430;
+      --muted: #5d6b76;
+      --line: #e4ddd0;
+      --bg: #f3f0e8;
+      --card: #fffdf9;
+      --green: #0e3b32;
+      --green-2: #1f6a56;
+      --gold: #a67c3d;
+      --bad: #8d2f2f;
+      --ok: #1d6b45;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Tahoma, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.7;
+    }
+    header { background: var(--green); color: #f8f4ea; padding: 28px 7vw 24px; }
+    header p { margin: 6px 0; color: #d9e4dc; }
+    .live { display: flex; align-items: center; gap: 8px; }
+    .dot {
+      width: 9px; height: 9px; border-radius: 50%; background: #b7e3c4; flex: none;
+      box-shadow: 0 0 0 0 rgba(183, 227, 196, 0.8);
+      animation: pulse 1.6s infinite;
+    }
+    @keyframes pulse {
+      70% { box-shadow: 0 0 0 8px rgba(183, 227, 196, 0); }
+    }
+    h1 { margin: 0 0 8px; font-size: 24px; font-weight: 700; line-height: 1.6; }
+    h2 { margin: 0 0 12px; font-size: 20px; }
+    h3 { margin: 0 8px 2px; font-size: 15px; }
+    main { padding: 24px 7vw 64px; display: grid; gap: 18px; }
+    .grid { display: grid; gap: 12px; grid-template-columns: repeat(4, 1fr); }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px; }
+    .module strong { display: block; color: var(--green); margin-bottom: 6px; }
+    .outcomes { display: grid; gap: 8px; }
+    .outcomes li { margin: 0; }
+    .charts { display: grid; gap: 12px; grid-template-columns: 1.35fr 0.85fr; margin-bottom: 12px; }
+    .charts.even { grid-template-columns: 1fr 1fr; }
+    .charts.single { grid-template-columns: 1fr; }
+    .chart-box { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 8px 8px 4px; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { padding: 8px 6px; border-bottom: 1px solid var(--line); text-align: right; vertical-align: top; }
+    th { color: var(--muted); font-weight: 600; }
+    .neg { color: var(--bad); }
+    .pos { color: var(--ok); }
+    canvas { width: 100%; display: block; }
+    form, .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: end; }
+    label { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
+    input, button { font: inherit; border-radius: 10px; border: 1px solid var(--line); padding: 8px 10px; }
+    button { background: var(--green); color: white; cursor: pointer; }
+    nav.tabs { display: flex; gap: 8px; flex-wrap: wrap; padding: 14px 7vw 0; background: #e6efe9; }
+    nav.tabs button { background: transparent; color: var(--green); border-color: transparent; font-size: 14px; }
+    nav.tabs button.active { background: var(--card); border-color: var(--line); }
+    main[hidden], #panel-tech[hidden], #panel-data[hidden], .module-panel[hidden] { display: none !important; }
+    #panel-tech, #panel-data, .module-panel { padding: 24px 7vw 64px; display: grid; gap: 18px; }
+    .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 12px; }
+    .kpi { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; }
+    .kpi span { display: block; color: var(--muted); font-size: 13px; }
+    .kpi b { display: block; font-size: 24px; color: var(--green); line-height: 1.45; }
+    .decision { background: #f4f8f6; border: 1px solid #d5e4dc; border-radius: 12px; padding: 12px 14px; margin-bottom: 12px; }
+    .grid button.card { background: var(--card); color: var(--ink); text-align: right; width: 100%; }
+    .flow { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+    .flow li { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; }
+    .flow b { color: var(--green); }
+    .tech-grid { display: grid; gap: 12px; grid-template-columns: 280px 1fr; }
+    .percent { font-size: 42px; font-weight: 700; color: var(--green); margin: 0; }
+    .algo { border-top: 1px solid var(--line); padding-top: 10px; margin-top: 10px; }
+    .algo strong { color: var(--green); }
+    .flag { background: #fff6ef; border-radius: 10px; padding: 8px 10px; margin-top: 8px; }
+    .holdings { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 12px 0; }
+    .holding { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; }
+    .holding header { background: transparent; color: inherit; padding: 0; display: flex; justify-content: space-between; gap: 8px; align-items: start; }
+    .holding h3 { margin: 0; font-size: 15px; }
+    .holding p { margin: 2px 0 0; color: var(--muted); font-size: 12px; }
+    .holding dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 10px 0 0; }
+    .holding dt { color: var(--muted); font-size: 12px; }
+    .holding dd { margin: 0; font-weight: 700; }
+    .badge { display: inline-block; border-radius: 999px; padding: 1px 8px; font-size: 12px; white-space: nowrap; }
+    .badge.ok { background: #e5f4ec; color: var(--ok); }
+    .badge.bad { background: #f8e8e8; color: var(--bad); }
+    .note { color: var(--muted); font-size: 13px; margin: 0 8px 6px; }
+    .result { margin-top: 10px; padding: 10px; background: #f7faf8; border-radius: 10px; }
+    details { margin-top: 8px; }
+    summary { cursor: pointer; color: var(--green); }
+    @media (max-width: 980px) {
+      .grid, .charts, .charts.even, .tech-grid, .kpis, .holdings { grid-template-columns: 1fr 1fr; }
+    }
+    @media (max-width: 640px) {
+      .grid, .charts, .charts.even, .tech-grid, .kpis, .holdings { grid-template-columns: 1fr; }
+      header, main, nav.tabs, #panel-tech, #panel-data { padding-right: 16px; padding-left: 16px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <p>پتروپالاتوس · شرکت سرمایه‌گذاری صنایع پتروشیمی</p>
+    <h1 id="title">PSCO</h1>
+    <p class="live"><span class="dot"></span><span id="live-text">پایش لحظه‌ای</span></p>
+  </header>
+  <nav class="tabs">
+    <button type="button" id="tab-dashboard" class="active">نمای کلی</button>
+    <button type="button" id="tab-m1">ماژول ۱ · پایش سرمایه‌پذیر</button>
+    <button type="button" id="tab-m2">ماژول ۲ · پیش‌بینی اسپرد</button>
+    <button type="button" id="tab-m3">ماژول ۳ · ریسک پرتفوی</button>
+    <button type="button" id="tab-m4">ماژول ۴ · تخصیص سرمایه</button>
+    <button type="button" id="tab-data">اتصال و جمع‌آوری داده</button>
+    <button type="button" id="tab-tech">فناوری و پوشش تست</button>
+  </nav>
+  <main id="panel-dashboard">
+    <section class="card">
+      <h2>شرکت‌های زیرمجموعه</h2>
+      <p class="note">قیمت سهم مظنه نمونه است و از تابلو بورس خوانده نمی‌شود.</p>
+      <div class="kpis" id="overview-kpis"></div>
+      <div class="holdings" id="holding-cards"></div>
+      <div class="charts even">
+        <div class="chart-box">
+          <h3>اسپرد هر شرکت</h3>
+          <p class="note">دلار بر تن، آخرین قرائت</p>
+          <canvas id="overview-spread"></canvas>
+        </div>
+        <div class="chart-box">
+          <h3>قیمت سهم نمونه</h3>
+          <p class="note">ریال برای هر سهم</p>
+          <canvas id="overview-price"></canvas>
+        </div>
+      </div>
+      <div class="chart-box">
+        <h3>سود یا زیان عملیاتی</h3>
+        <p class="note">جریان نقدی عملیاتی فصل، دلار؛ زیر صفر زیان است</p>
+        <canvas id="overview-ocf"></canvas>
+      </div>
+    </section>
+    <section class="grid" id="modules"></section>
+    <section class="card">
+      <h2>دستاوردهایی که از محصول خواسته شده است</h2>
+      <ol class="outcomes" id="outcomes"></ol>
+    </section>
+    <section class="card">
+      <h2>سازوکار اعتبار مالیاتی تحقیق و توسعه</h2>
+      <p id="tax"></p>
+      <ul id="costs"></ul>
+      <p class="note" id="disclaimer"></p>
+    </section>
+  </main>
+  <section id="panel-m1" class="module-panel" hidden>
+    <section class="card">
+      <h2>ماژول ۱ · یکپارچه‌سازی داده‌های بازار و پایش شرکت‌های سرمایه‌پذیر</h2>
+      <div class="kpis" id="m1-kpis"></div>
+      <div class="decision" id="m1-decision"></div>
+      <h3>خرید خوراک و فروش محصول</h3>
+      <p class="note" id="trade-rule"></p>
+      <div class="decision" id="trade-decision"></div>
+      <div class="holdings" id="trade-cards"></div>
+      <div class="chart-box">
+        <h3>مبلغ خرید خوراک در برابر فروش محصول</h3>
+        <p class="note">دلار در فصل، بر اساس قیمت و حجم نمونه</p>
+        <canvas id="trade-chart"></canvas>
+      </div>
+      <div class="charts">
+        <div class="chart-box">
+          <h3>روند اسپرد</h3>
+          <p class="note" id="spread-note">دلار بر تن، دوازده قرائت آخر</p>
+          <canvas id="spread-line"></canvas>
+        </div>
+        <div class="chart-box">
+          <h3>اسپرد آخرین قرائت</h3>
+          <p class="note">دلار بر تن، همین لحظه</p>
+          <canvas id="spread-bar"></canvas>
+        </div>
+      </div>
+      <div class="charts even">
+        <div class="chart-box">
+          <h3>بهره‌برداری از ظرفیت</h3>
+          <p class="note">حجم تولید نسبت به ظرفیت اسمی، درصد</p>
+          <canvas id="util-bar"></canvas>
+        </div>
+        <div class="chart-box">
+          <h3>سود قابل سرمایه‌گذاری</h3>
+          <p class="note">بخش مثبت جریان نقدی منتسب به مالکیت، دلار</p>
+          <canvas id="profit-bar"></canvas>
+        </div>
+      </div>
+      <h3>شرکت‌های زیان‌ده</h3>
+      <p class="note" id="turnaround-rule"></p>
+      <div class="kpis" id="turnaround-kpis"></div>
+      <div class="decision" id="turnaround-decision"></div>
+      <div class="chart-box">
+        <h3>جریان نقدی عملیاتی</h3>
+        <p class="note">دلار در فصل؛ زیر صفر یعنی زیان عملیاتی</p>
+        <canvas id="ocf-chart"></canvas>
+      </div>
+      <div id="turnaround-list"></div>
+      <details>
+        <summary>جدول اعداد پایش</summary>
+        <div style="overflow-x:auto"><table id="companies"></table></div>
+      </details>
+      <div id="flags"></div>
+      <div id="watch"></div>
+    </section>
+  </section>
+  <section id="panel-m2" class="module-panel" hidden>
+    <section class="card">
+      <h2>ماژول ۲ · پیش‌بینی هوشمند اسپرد و سودآوری محصولات و شرکت‌ها</h2>
+      <div class="kpis" id="m2-kpis"></div>
+      <div class="decision" id="m2-decision"></div>
+      <div class="holdings" id="invest-indicators"></div>
+      <div class="chart-box">
+        <h3>محرک اسپرد، سه‌بعدی</h3>
+        <p class="note">هر شرکت چهار ستون دارد: قیمت محصول، خوراک، انرژی و حمل. ارتفاع، سهم همان محرک در تغییر اسپرد است و واحد آن دلار بر تن است. ستون زیر صفحه فشار منفی است.</p>
+        <canvas id="invest-3d"></canvas>
+      </div>
+      <p id="forecast-total" class="note"></p>
+      <div class="charts single">
+        <div class="chart-box">
+          <h3>سود منتسب در چهار فصل آینده</h3>
+          <p class="note">دلار، به تفکیک شرکت</p>
+          <canvas id="forecast-group"></canvas>
+        </div>
+      </div>
+      <div class="chart-box">
+        <h3>تجزیه تغییر اسپرد در فصل آخر</h3>
+        <p class="note">سهم قیمت محصول، خوراک، انرژی و حمل؛ دلار بر تن</p>
+        <canvas id="cause-bar"></canvas>
+      </div>
+      <details>
+        <summary>اقدام اصلاحی هر شرکت</summary>
+        <div style="overflow-x:auto"><table id="causes"></table></div>
+      </details>
+    </section>
+  </section>
+  <section id="panel-m3" class="module-panel" hidden>
+    <section class="card">
+      <h2>ماژول ۳ · تحلیل سناریو و ارزیابی ریسک پرتفوی</h2>
+      <div class="kpis" id="m3-kpis"></div>
+      <div class="decision" id="m3-decision"></div>
+      <p id="stress" class="note"></p>
+      <div class="charts even">
+        <div class="chart-box">
+          <h3>فاصله سناریوها با حالت پایه</h3>
+          <p class="note">تغییر سود منتسب افق چهار فصل، دلار</p>
+          <canvas id="scenario-chart"></canvas>
+        </div>
+        <div class="chart-box">
+          <h3>حساسیت به افزایش ۱۰ درصد</h3>
+          <p class="note">اثر هر محرک بر سود منتسب، دلار</p>
+          <canvas id="sensitivity-chart"></canvas>
+        </div>
+      </div>
+      <ul id="advice"></ul>
+      <form id="shock">
+        <label>قیمت محصول<input name="product" type="number" step="0.05" value="1" /></label>
+        <label>خوراک<input name="feed" type="number" step="0.05" value="1.25" /></label>
+        <label>انرژی<input name="energy" type="number" step="0.05" value="1" /></label>
+        <label>حمل<input name="freight" type="number" step="0.05" value="1" /></label>
+        <label>ارز<input name="fx" type="number" step="0.05" value="1" /></label>
+        <label>ضریب حجم<input name="volume_factor" type="number" step="0.05" value="1" /></label>
+        <button type="submit">اجرای سناریوی سفارشی</button>
+      </form>
+      <div id="custom" class="result" hidden></div>
+      <details>
+        <summary>جدول سناریوها</summary>
+        <div style="overflow-x:auto"><table id="scenarios"></table></div>
+      </details>
+    </section>
+  </section>
+  <section id="panel-m4" class="module-panel" hidden>
+    <section class="card">
+      <h2>ماژول ۴ · بهینه‌سازی تخصیص سرمایه و زمان‌بندی پروژه‌های توسعه‌ای</h2>
+      <div class="kpis" id="m4-kpis"></div>
+      <div class="decision" id="m4-decision"></div>
+      <div class="chart-box">
+        <h3>تصمیم کمیته، سه‌بعدی</h3>
+        <p class="note">ارتفاع ستون ارزش فعلی است. سبز اجرا می‌شود و قرمز کنار گذاشته می‌شود. نما با هر قرائت می‌چرخد و تازه می‌شود.</p>
+        <canvas id="committee-3d"></canvas>
+      </div>
+      <form id="budget-form">
+        <label>بودجه (دلار)<input name="budget_usd" type="number" min="0" step="1000000" value="25000000" /></label>
+        <button type="submit">محاسبه ترکیب</button>
+      </form>
+      <p id="budget-note" class="note"></p>
+      <div class="charts even">
+        <div class="chart-box">
+          <h3>ترکیب مصرف بودجه</h3>
+          <p class="note">سهم هر گزینه از بودجه و مانده نگهداشت</p>
+          <canvas id="mix-chart"></canvas>
+        </div>
+        <div class="chart-box">
+          <h3>ارزش فعلی گزینه‌ها</h3>
+          <p class="note">دلار، در اجرای کامل و زمان پیشنهادی</p>
+          <canvas id="npv-chart"></canvas>
+        </div>
+      </div>
+      <details>
+        <summary>جدول تخصیص و رتبه‌بندی تکی</summary>
+        <div style="overflow-x:auto"><table id="allocation"></table></div>
+        <div style="overflow-x:auto"><table id="alternatives"></table></div>
+      </details>
+    </section>
+  </section>
+  <section id="panel-tech" hidden>
+    <div id="tech-root" class="card">در حال بارگذاری فناوری و پوشش تست...</div>
+  </section>
+  <section id="panel-data" hidden>
+    <div id="data-root" class="card">در حال بارگذاری مسیر اتصال...</div>
+  </section>
+  <script>
+    const COLORS = ["#0e3b32", "#a67c3d", "#1c6e8c", "#8d4b2f", "#6b4c7a", "#3e6b4f"];
+    const PART_COLORS = {"قیمت محصول": "#0e3b32", "خوراک": "#a67c3d", "انرژی": "#1c6e8c", "حمل": "#8d4b2f"};
+    const money = (value) => new Intl.NumberFormat("fa-IR", { maximumFractionDigits: 0 }).format(value);
+    const num = (value) => new Intl.NumberFormat("fa-IR", { maximumFractionDigits: 1 }).format(value);
+    const signed = (value) => `<span class="${value < 0 ? "neg" : "pos"}">${num(value)}</span>`;
+    const view = { data: null, allocation: null, scenarios: [], budget: 25000000, shock: null, ticking: false };
+
+    function table(headers, rows) {
+      const head = headers.map((item) => `<th>${item}</th>`).join("");
+      const body = rows.map((row) => `<tr>${row.map((cell) => `<td>${cell}</td>`).join("")}</tr>`).join("");
+      return `<thead><tr>${head}</tr></thead><tbody>${body}</tbody>`;
+    }
+
+    function tick(value) {
+      const abs = Math.abs(value);
+      if (abs >= 1e9) return num(value / 1e9) + " میلیارد";
+      if (abs >= 1e6) return num(value / 1e6) + " میلیون";
+      if (abs >= 1e3) return num(value / 1e3) + " هزار";
+      return num(value);
+    }
+
+    function setup(canvas, heightPx) {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const cssW = Math.max((canvas.parentElement.clientWidth || 640) - 16, 260);
+      canvas.style.width = "100%";
+      canvas.style.height = heightPx + "px";
+      canvas.width = Math.round(cssW * dpr);
+      canvas.height = Math.round(heightPx * dpr);
+      const ctx = canvas.getContext("2d");
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.direction = "ltr";
+      ctx.clearRect(0, 0, cssW, heightPx);
+      ctx.fillStyle = "#fffdf9";
+      ctx.fillRect(0, 0, cssW, heightPx);
+      ctx.font = "12px Tahoma, Segoe UI, sans-serif";
+      return { ctx, w: cssW, h: heightPx };
+    }
+
+    function legend(ctx, items, x, y, width) {
+      let cursor = x;
+      let row = y;
+      ctx.font = "12px Tahoma, Segoe UI, sans-serif";
+      ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
+      items.forEach((item) => {
+        const labelW = ctx.measureText(item.label).width + 26;
+        if (cursor + labelW > x + width) {
+          cursor = x;
+          row += 18;
+        }
+        ctx.fillStyle = item.color;
+        ctx.fillRect(cursor, row - 5, 10, 10);
+        ctx.fillStyle = "#1c2430";
+        ctx.fillText(item.label, cursor + 14, row);
+        cursor += labelW;
+      });
+      return row;
+    }
+
+    function vbars(canvas, items) {
+      const { ctx, w, h } = setup(canvas, 280);
+      const padL = 78;
+      const padR = 46;
+      const padT = 12;
+      const padB = 36;
+      const values = items.map((item) => item.value);
+      const min = Math.min(0, ...values);
+      const max = Math.max(...values, 1);
+      const plotW = w - padL - padR;
+      const plotH = h - padT - padB;
+      const yOf = (value) => padT + ((max - value) / (max - min)) * plotH;
+      ctx.strokeStyle = "#e4ddd0";
+      ctx.fillStyle = "#5d6b76";
+      ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
+      for (let step = 0; step <= 4; step += 1) {
+        const value = min + ((max - min) * step) / 4;
+        const y = yOf(value);
+        ctx.beginPath();
+        ctx.moveTo(padL, y);
+        ctx.lineTo(w - padR, y);
+        ctx.stroke();
+        ctx.fillText(tick(value), 4, y);
+      }
+      const gap = 10;
+      const barW = Math.max((plotW - gap * items.length) / items.length, 8);
+      const zero = yOf(0);
+      items.forEach((item, index) => {
+        const x = padL + index * (barW + gap) + gap / 2;
+        const top = yOf(Math.max(item.value, 0));
+        const bottom = yOf(Math.min(item.value, 0));
+        ctx.fillStyle = item.color || (item.value < 0 ? "#8d2f2f" : COLORS[index % COLORS.length]);
+        ctx.fillRect(x, top, barW, Math.max(bottom - top, 1));
+        ctx.fillStyle = "#1c2430";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "alphabetic";
+        ctx.font = "12px Tahoma, Segoe UI, sans-serif";
+        ctx.fillText(item.label, x + barW / 2, h - 10);
+      });
+      ctx.beginPath();
+      ctx.strokeStyle = "#1c2430";
+      ctx.moveTo(padL, zero);
+      ctx.lineTo(w - padR, zero);
+      ctx.stroke();
+    }
+
+    function hbars(canvas, items) {
+      const height = Math.max(210, 24 + items.length * 34);
+      const { ctx, w, h } = setup(canvas, height);
+      const labelW = 132;
+      const valueW = 78;
+      const left = 8;
+      const right = w - labelW - valueW - 8;
+      const plotW = Math.max(right - left, 40);
+      const maxAbs = Math.max(...items.map((item) => Math.abs(item.value)), 1);
+      const zeroX = left + plotW / 2;
+      const scale = (plotW / 2) / maxAbs;
+      ctx.strokeStyle = "#cfc6b8";
+      ctx.beginPath();
+      ctx.moveTo(zeroX, 8);
+      ctx.lineTo(zeroX, 8 + items.length * 32);
+      ctx.stroke();
+      ctx.textBaseline = "middle";
+      ctx.font = "12px Tahoma, Segoe UI, sans-serif";
+      items.forEach((item, index) => {
+        const y = 12 + index * 32;
+        const width = item.value * scale;
+        ctx.fillStyle = item.color || (item.value < 0 ? "#8d2f2f" : "#1f6a56");
+        ctx.fillRect(Math.min(zeroX, zeroX + width), y, Math.abs(width), 16);
+        ctx.fillStyle = "#5d6b76";
+        ctx.textAlign = "right";
+        ctx.fillText(tick(item.value), right + valueW - 4, y + 8);
+        ctx.fillStyle = "#1c2430";
+        ctx.textAlign = "right";
+        ctx.fillText(item.label, w - 8, y + 8);
+      });
+    }
+
+    function lines(canvas, periods, series) {
+      const { ctx, w, h } = setup(canvas, 300);
+      const legendBottom = legend(ctx, series, 12, 14, w - 24);
+      const padL = 72;
+      const padR = 36;
+      const padT = legendBottom + 18;
+      const padB = 46;
+      const flat = series.flatMap((item) => item.values);
+      const min = Math.min(...flat);
+      const max = Math.max(...flat);
+      const span = max - min || 1;
+      const plotW = w - padL - padR;
+      const plotH = h - padT - padB;
+      const xOf = (index) => padL + (index / Math.max(periods.length - 1, 1)) * plotW;
+      const yOf = (value) => padT + ((max - value) / span) * plotH;
+      ctx.strokeStyle = "#e4ddd0";
+      ctx.fillStyle = "#5d6b76";
+      ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
+      ctx.font = "11px Tahoma, Segoe UI, sans-serif";
+      for (let step = 0; step <= 4; step += 1) {
+        const value = min + (span * step) / 4;
+        const y = yOf(value);
+        ctx.beginPath();
+        ctx.moveTo(padL, y);
+        ctx.lineTo(w - padR, y);
+        ctx.stroke();
+        ctx.fillText(tick(value), 4, y);
+      }
+      series.forEach((item) => {
+        ctx.beginPath();
+        ctx.strokeStyle = item.color;
+        ctx.lineWidth = 2;
+        item.values.forEach((value, index) => {
+          const x = xOf(index);
+          const y = yOf(value);
+          if (index === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+        item.values.forEach((value, index) => {
+          ctx.beginPath();
+          ctx.fillStyle = item.color;
+          ctx.arc(xOf(index), yOf(value), 2.5, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      });
+      ctx.fillStyle = "#1c2430";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "top";
+      periods.forEach((period, index) => {
+        if (index % 2) return;
+        const label = period.length <= 6 ? period : period.slice(0, 4) + " " + period.slice(-2);
+        ctx.fillText(label, xOf(index), h - 34);
+      });
+    }
+
+    function grouped(canvas, categories, groups) {
+      const { ctx, w, h } = setup(canvas, 320);
+      const legendBottom = legend(ctx, groups, 12, 14, w - 24);
+      const padL = 78;
+      const padR = 12;
+      const padT = legendBottom + 18;
+      const padB = 36;
+      const flat = groups.flatMap((group) => group.values);
+      const min = Math.min(0, ...flat);
+      const max = Math.max(...flat, 1);
+      const plotW = w - padL - padR;
+      const plotH = h - padT - padB;
+      const yOf = (value) => padT + ((max - value) / (max - min)) * plotH;
+      ctx.strokeStyle = "#e4ddd0";
+      ctx.fillStyle = "#5d6b76";
+      ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
+      ctx.font = "11px Tahoma, Segoe UI, sans-serif";
+      for (let step = 0; step <= 4; step += 1) {
+        const value = min + ((max - min) * step) / 4;
+        const y = yOf(value);
+        ctx.beginPath();
+        ctx.moveTo(padL, y);
+        ctx.lineTo(w - padR, y);
+        ctx.stroke();
+        ctx.fillText(tick(value), 4, y);
+      }
+      const groupW = plotW / categories.length;
+      const barW = Math.max((groupW - 16) / groups.length, 4);
+      const zero = yOf(0);
+      categories.forEach((category, cat) => {
+        groups.forEach((group, index) => {
+          const value = group.values[cat];
+          const x = padL + cat * groupW + 8 + index * barW;
+          const top = yOf(Math.max(value, 0));
+          const bottom = yOf(Math.min(value, 0));
+          ctx.fillStyle = group.color;
+          ctx.fillRect(x, top, barW - 2, Math.max(bottom - top, 1));
+        });
+        ctx.fillStyle = "#1c2430";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "top";
+        ctx.fillText(category, padL + cat * groupW + groupW / 2, h - 24);
+      });
+      ctx.beginPath();
+      ctx.strokeStyle = "#1c2430";
+      ctx.moveTo(padL, zero);
+      ctx.lineTo(w - padR, zero);
+      ctx.stroke();
+    }
+
+    function stackBars(canvas, rows) {
+      const height = Math.max(220, 56 + rows.length * 36);
+      const { ctx, w, h } = setup(canvas, height);
+      const parts = rows[0] ? rows[0].parts.map((part) => ({ label: part.label, color: part.color })) : [];
+      const legendBottom = legend(ctx, parts, 12, 14, w - 24);
+      const labelW = 110;
+      const left = 8;
+      const right = w - labelW - 8;
+      const plotW = right - left;
+      const extent = Math.max(...rows.map((row) => {
+        const positive = row.parts.filter((part) => part.value > 0).reduce((sum, part) => sum + part.value, 0);
+        const negative = row.parts.filter((part) => part.value < 0).reduce((sum, part) => sum + Math.abs(part.value), 0);
+        return Math.max(positive, negative);
+      }), 1);
+      const zeroX = left + plotW / 2;
+      const scale = (plotW / 2) / extent;
+      ctx.strokeStyle = "#cfc6b8";
+      ctx.beginPath();
+      ctx.moveTo(zeroX, legendBottom + 12);
+      ctx.lineTo(zeroX, legendBottom + 16 + rows.length * 34);
+      ctx.stroke();
+      rows.forEach((row, index) => {
+        const y = legendBottom + 16 + index * 34;
+        let positive = zeroX;
+        let negative = zeroX;
+        row.parts.forEach((part) => {
+          const width = part.value * scale;
+          ctx.fillStyle = part.color;
+          if (part.value >= 0) {
+            ctx.fillRect(positive, y, width, 16);
+            positive += width;
+          } else {
+            ctx.fillRect(negative + width, y, -width, 16);
+            negative += width;
+          }
+        });
+        ctx.fillStyle = "#1c2430";
+        ctx.textAlign = "right";
+        ctx.textBaseline = "middle";
+        ctx.font = "12px Tahoma, Segoe UI, sans-serif";
+        ctx.fillText(row.label, w - 6, y + 8);
+      });
+    }
+
+    function donut(canvas, slices) {
+      const { ctx, w, h } = setup(canvas, 280);
+      const total = slices.reduce((sum, slice) => sum + Math.max(slice.value, 0), 0) || 1;
+      const cx = Math.min(150, w * 0.34);
+      const cy = h / 2 + 8;
+      const radius = 78;
+      let angle = -Math.PI / 2;
+      slices.forEach((slice) => {
+        const sweep = (Math.max(slice.value, 0) / total) * Math.PI * 2;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.fillStyle = slice.color;
+        ctx.arc(cx, cy, radius, angle, angle + sweep);
+        ctx.fill();
+        angle += sweep;
+      });
+      ctx.fillStyle = "#fffdf9";
+      ctx.beginPath();
+      ctx.arc(cx, cy, 46, 0, Math.PI * 2);
+      ctx.fill();
+      const used = slices.filter((slice) => slice.kind !== "reserve").reduce((sum, slice) => sum + slice.value, 0);
+      ctx.fillStyle = "#0e3b32";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.font = "700 16px Tahoma, Segoe UI, sans-serif";
+      ctx.fillText(num((used / total) * 100) + "٪", cx, cy - 8);
+      ctx.font = "12px Tahoma, Segoe UI, sans-serif";
+      ctx.fillStyle = "#5d6b76";
+      ctx.fillText("مصرف بودجه", cx, cy + 14);
+      let y = 28;
+      ctx.textAlign = "right";
+      slices.forEach((slice) => {
+        const x = w - 16;
+        ctx.fillStyle = slice.color;
+        ctx.fillRect(x - 118, y - 6, 10, 10);
+        ctx.fillStyle = "#1c2430";
+        ctx.fillText(slice.label, x, y);
+        ctx.fillStyle = "#5d6b76";
+        ctx.textAlign = "left";
+        ctx.fillText(num((Math.max(slice.value, 0) / total) * 100) + "٪", cx + radius + 16, y);
+        ctx.textAlign = "right";
+        y += 22;
+      });
+    }
+
+    function productMap(data) {
+      return Object.fromEntries(data.market.companies.map((row) => [row.id, row.product]));
+    }
+
+    function drawMarket(data) {
+      const series = data.market.companies.map((company, index) => ({
+        label: company.product,
+        color: COLORS[index % COLORS.length],
+        values: company.history,
+      }));
+      lines(document.getElementById("spread-line"), data.market.periods, series);
+      vbars(document.getElementById("spread-bar"), data.market.companies.map((company, index) => ({
+        label: company.product,
+        value: company.spread_last,
+        color: COLORS[index % COLORS.length],
+      })));
+      vbars(document.getElementById("util-bar"), data.market.companies.map((company, index) => ({
+        label: company.product,
+        value: company.utilization * 100,
+        color: COLORS[index % COLORS.length],
+      })));
+      vbars(document.getElementById("profit-bar"), data.market.companies.map((company, index) => ({
+        label: company.product,
+        value: company.investable_profit,
+        color: COLORS[index % COLORS.length],
+      })));
+      if (data.turnaround) {
+        vbars(document.getElementById("ocf-chart"), data.turnaround.companies.map((company) => ({
+          label: company.product,
+          value: company.ocf_last,
+          color: company.verdict === "profitable" ? "#1f6a56" : "#8d2f2f",
+        })));
+      }
+      if (data.trade) drawTrade(data.trade);
+    }
+
+    function drawTrade(trade) {
+      grouped(
+        document.getElementById("trade-chart"),
+        trade.companies.map((item) => item.product),
+        [
+          { label: "خرید خوراک", color: "#a67c3d", values: trade.companies.map((item) => item.feed_usd) },
+          { label: "فروش محصول", color: "#1f6a56", values: trade.companies.map((item) => item.sales_usd) },
+        ]
+      );
+    }
+
+    function drawForecast(data) {
+      const names = productMap(data);
+      grouped(
+        document.getElementById("forecast-group"),
+        ["فصل ۱", "فصل ۲", "فصل ۳", "فصل ۴"],
+        data.forecast.companies.map((company, index) => ({
+          label: names[company.id] || company.name,
+          color: COLORS[index % COLORS.length],
+          values: company.quarters.map((quarter) => quarter.attributed_ocf),
+        }))
+      );
+      stackBars(document.getElementById("cause-bar"), data.forecast.causes.map((cause) => ({
+        label: names[cause.company_id] || cause.company_id,
+        parts: Object.entries(cause.parts).map(([label, value]) => ({
+          label,
+          value,
+          color: PART_COLORS[label] || "#5d6b76",
+        })),
+      })));
+      syncInvest(data);
+      startInvest();
+    }
+
+    const DRIVERS = ["قیمت محصول", "خوراک", "انرژی", "حمل"];
+    const sceneInvest = { t: 0.8, bars: [], raf: 0 };
+
+    function syncInvest(data) {
+      const names = productMap(data);
+      const previous = sceneInvest.bars;
+      const bars = [];
+      data.forecast.causes.forEach((cause, companyIndex) => {
+        DRIVERS.forEach((driver, driverIndex) => {
+          const id = `${cause.company_id}:${driver}`;
+          const prior = previous.find((item) => item.id === id);
+          bars.push({
+            id,
+            company: names[cause.company_id] || cause.company_id,
+            driver,
+            target: cause.parts[driver] || 0,
+            height: prior ? prior.height : 0,
+            color: PART_COLORS[driver] || "#5d6b76",
+            x: (companyIndex - (data.forecast.causes.length - 1) / 2) * 2.8 + (driverIndex - 1.5) * 0.52,
+            label: driverIndex === 1,
+          });
+        });
+      });
+      sceneInvest.bars = bars;
+    }
+
+    function fillInvestIndicators(data) {
+      const names = productMap(data);
+      const node = document.getElementById("invest-indicators");
+      if (!node) return;
+      node.innerHTML = data.forecast.causes.map((cause) => {
+        const product = names[cause.company_id] || cause.company_id;
+        const parts = DRIVERS.map((label) => `<dt>${label}</dt><dd>${signed(cause.parts[label] || 0)}</dd>`).join("");
+        return `<article class="holding">
+          <header>
+            <div><h3>${product}</h3><p>تغییر اسپرد ${signed(cause.change)} دلار بر تن</p></div>
+            <span class="badge ${cause.change < 0 ? "bad" : "ok"}">${cause.dominant_driver}</span>
+          </header>
+          <dl>${parts}</dl>
+          <p>${cause.recommendation}</p>
+        </article>`;
+      }).join("");
+    }
+
+    function drawInvest3d() {
+      const canvas = document.getElementById("invest-3d");
+      if (!canvas || !canvas.parentElement || canvas.parentElement.clientWidth < 40) return;
+      const heightPx = 440;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const cssW = Math.max(canvas.parentElement.clientWidth - 16, 280);
+      const pixelW = Math.round(cssW * dpr);
+      const pixelH = Math.round(heightPx * dpr);
+      if (canvas.width !== pixelW || canvas.height !== pixelH) {
+        canvas.style.width = "100%";
+        canvas.style.height = heightPx + "px";
+        canvas.width = pixelW;
+        canvas.height = pixelH;
+      }
+      const ctx = canvas.getContext("2d");
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.direction = "ltr";
+      ctx.clearRect(0, 0, cssW, heightPx);
+      ctx.fillStyle = "#fffdf9";
+      ctx.fillRect(0, 0, cssW, heightPx);
+      const bars = sceneInvest.bars;
+      if (!bars.length) return;
+      const maxAbs = Math.max(...bars.map((item) => Math.max(Math.abs(item.target), Math.abs(item.height))), 1);
+      const angle = 0.62 + Math.sin(sceneInvest.t) * 0.32;
+      const scale = Math.min(cssW, 980) / 16;
+      const vscale = 130 / maxAbs;
+      const cx = cssW * 0.52;
+      const cy = heightPx * 0.54;
+      const project = (x, y, z) => {
+        const xr = x * Math.cos(angle) - z * Math.sin(angle);
+        const zr = x * Math.sin(angle) + z * Math.cos(angle);
+        return { x: cx + xr * scale, y: cy - y * vscale + zr * scale * 0.4, depth: zr };
+      };
+      const face = (points, fill) => {
+        ctx.beginPath();
+        points.forEach((point, index) => index ? ctx.lineTo(point.x, point.y) : ctx.moveTo(point.x, point.y));
+        ctx.closePath();
+        ctx.fillStyle = fill;
+        ctx.fill();
+        ctx.strokeStyle = "rgba(28, 36, 48, 0.16)";
+        ctx.stroke();
+      };
+      ctx.strokeStyle = "#e4ddd0";
+      for (let step = -6; step <= 6; step += 1) {
+        const from = project(step, 0, -1.4);
+        const to = project(step, 0, 1.4);
+        ctx.beginPath();
+        ctx.moveTo(from.x, from.y);
+        ctx.lineTo(to.x, to.y);
+        ctx.stroke();
+      }
+      ctx.font = "12px Tahoma, Segoe UI, sans-serif";
+      ctx.textAlign = "left";
+      DRIVERS.forEach((driver, index) => {
+        const x = 16 + index * 110;
+        ctx.fillStyle = PART_COLORS[driver];
+        ctx.fillRect(x, 18, 12, 12);
+        ctx.fillStyle = "#1c2430";
+        ctx.fillText(driver, x + 18, 29);
+      });
+      const ordered = bars.slice().sort((a, b) => project(a.x, 0, 0).depth - project(b.x, 0, 0).depth);
+      ordered.forEach((item) => {
+        const y1 = item.height;
+        const top = Math.max(0, y1);
+        const bottom = Math.min(0, y1);
+        const half = 0.18;
+        const depth = 0.28;
+        face([
+          project(item.x - half, bottom, depth),
+          project(item.x + half, bottom, depth),
+          project(item.x + half, top, depth),
+          project(item.x - half, top, depth),
+        ], shade(item.color, 1));
+        face([
+          project(item.x + half, bottom, -depth),
+          project(item.x + half, bottom, depth),
+          project(item.x + half, top, depth),
+          project(item.x + half, top, -depth),
+        ], shade(item.color, 0.72));
+        face([
+          project(item.x - half, top, -depth),
+          project(item.x + half, top, -depth),
+          project(item.x + half, top, depth),
+          project(item.x - half, top, depth),
+        ], shade(item.color, y1 >= 0 ? 1.12 : 0.55));
+      });
+      const companies = [];
+      bars.forEach((item) => {
+        if (!companies.includes(item.company)) companies.push(item.company);
+      });
+      ctx.fillStyle = "#1c2430";
+      ctx.textAlign = "center";
+      ctx.font = "13px Tahoma, Segoe UI, sans-serif";
+      companies.forEach((company, index) => {
+        const x = (index - (companies.length - 1) / 2) * 2.8;
+        const foot = project(x, 0, 0.9);
+        ctx.fillText(company, foot.x, foot.y + 22);
+      });
+    }
+
+    function investFrame() {
+      const panel = document.getElementById("panel-m2");
+      if (!panel || panel.hidden || !sceneInvest.bars.length) {
+        sceneInvest.raf = 0;
+        return;
+      }
+      sceneInvest.t += 0.02;
+      sceneInvest.bars.forEach((item) => {
+        item.height += (item.target - item.height) * 0.14;
+      });
+      drawInvest3d();
+      sceneInvest.raf = requestAnimationFrame(investFrame);
+    }
+
+    function startInvest() {
+      if (!sceneInvest.raf) sceneInvest.raf = requestAnimationFrame(investFrame);
+    }
+
+    function drawScenarios(scenarios) {
+      hbars(
+        document.getElementById("scenario-chart"),
+        scenarios.filter((item) => item.id !== "base").map((item) => ({
+          label: item.name,
+          value: item.delta_vs_base,
+          color: item.id === "custom" ? "#6b4c7a" : undefined,
+        }))
+      );
+    }
+
+    function drawSensitivity(data) {
+      hbars(
+        document.getElementById("sensitivity-chart"),
+        data.risk.sensitivity.map((item) => ({ label: item.label, value: item.delta }))
+      );
+    }
+
+    function drawAllocationCharts(result) {
+      const funded = result.allocations.filter((item) => item.spend > 0).map((item, index) => ({
+        label: item.name.replace("افزایش ۵ واحد درصد سهم ", "سهم "),
+        value: item.spend,
+        color: COLORS[index % COLORS.length],
+      }));
+      const slices = funded.slice();
+      if (result.reserve > 0) slices.push({ label: "مانده نگهداشت", value: result.reserve, color: "#d9d3c7", kind: "reserve" });
+      if (!slices.length) slices.push({ label: "بدون تخصیص", value: 1, color: "#d9d3c7", kind: "reserve" });
+      donut(document.getElementById("mix-chart"), slices);
+      hbars(document.getElementById("npv-chart"), result.allocations.map((item, index) => ({
+        label: item.name.replace("افزایش ۵ واحد درصد سهم ", "سهم "),
+        value: item.npv_full,
+        color: COLORS[index % COLORS.length],
+      })));
+      syncCommittee(result);
+      startCommittee();
+    }
+
+    const scene3d = { t: 0, items: [], raf: 0 };
+
+    function shortOption(name) {
+      return name
+        .replace("افزایش ۵ واحد درصد سهم ", "سهم ")
+        .replace("بهینه‌سازی ", "")
+        .replace("افزایش بازده ", "بازده ")
+        .replace("کاهش هزینه حمل ", "حمل ")
+        .replace("رفع گلوگاه ", "گلوگاه ");
+    }
+
+    function syncCommittee(result) {
+      scene3d.items = result.allocations.map((item) => {
+        const prev = scene3d.items.find((old) => old.id === item.name);
+        return {
+          id: item.name,
+          label: shortOption(item.name),
+          target: item.npv_full,
+          funded: item.fraction > 0,
+          height: prev ? prev.height : 0,
+        };
+      });
+    }
+
+    function shade(hex, factor) {
+      const value = parseInt(hex.slice(1), 16);
+      const channel = (shift) => Math.max(0, Math.min(255, Math.round(((value >> shift) & 255) * factor)));
+      return `rgb(${channel(16)}, ${channel(8)}, ${channel(0)})`;
+    }
+
+    function drawCommittee3d() {
+      const canvas = document.getElementById("committee-3d");
+      if (!canvas || !canvas.parentElement || canvas.parentElement.clientWidth < 40) return;
+      const heightPx = 420;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const cssW = Math.max(canvas.parentElement.clientWidth - 16, 280);
+      const pixelW = Math.round(cssW * dpr);
+      const pixelH = Math.round(heightPx * dpr);
+      if (canvas.width !== pixelW || canvas.height !== pixelH) {
+        canvas.style.width = "100%";
+        canvas.style.height = heightPx + "px";
+        canvas.width = pixelW;
+        canvas.height = pixelH;
+      }
+      const ctx = canvas.getContext("2d");
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.direction = "ltr";
+      ctx.clearRect(0, 0, cssW, heightPx);
+      ctx.fillStyle = "#fffdf9";
+      ctx.fillRect(0, 0, cssW, heightPx);
+
+      const items = scene3d.items;
+      if (!items.length) return;
+      const maxAbs = Math.max(...items.map((item) => Math.abs(item.target)), ...items.map((item) => Math.abs(item.height)), 1);
+      const angle = 0.55 + Math.sin(scene3d.t) * 0.38;
+      const scale = Math.min(cssW, 920) / 14;
+      const vscale = 150 / maxAbs;
+      const cx = cssW * 0.50;
+      const cy = heightPx * 0.56;
+      const project = (x, y, z) => {
+        const xr = x * Math.cos(angle) - z * Math.sin(angle);
+        const zr = x * Math.sin(angle) + z * Math.cos(angle);
+        return { x: cx + xr * scale, y: cy - y * vscale + zr * scale * 0.42, depth: zr };
+      };
+      const face = (points, fill) => {
+        ctx.beginPath();
+        points.forEach((point, index) => index ? ctx.lineTo(point.x, point.y) : ctx.moveTo(point.x, point.y));
+        ctx.closePath();
+        ctx.fillStyle = fill;
+        ctx.fill();
+        ctx.strokeStyle = "rgba(28, 36, 48, 0.18)";
+        ctx.stroke();
+      };
+
+      ctx.strokeStyle = "#e4ddd0";
+      for (let step = -4; step <= 4; step += 1) {
+        const a = project(step, 0, -1.2);
+        const b = project(step, 0, 1.2);
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y);
+        ctx.lineTo(b.x, b.y);
+        ctx.stroke();
+      }
+      ctx.fillStyle = "#5d6b76";
+      ctx.font = "12px Tahoma, Segoe UI, sans-serif";
+      ctx.textAlign = "left";
+      ctx.fillText("ارزش فعلی", 16, 28);
+      ctx.fillStyle = "#1f6a56";
+      ctx.fillRect(16, 40, 12, 12);
+      ctx.fillStyle = "#1c2430";
+      ctx.fillText("اجرا شود", 34, 51);
+      ctx.fillStyle = "#8d2f2f";
+      ctx.fillRect(110, 40, 12, 12);
+      ctx.fillStyle = "#1c2430";
+      ctx.fillText("کنار گذاشته شود", 128, 51);
+
+      const boxes = items.map((item, index) => ({
+        ...item,
+        x: (index - (items.length - 1) / 2) * 1.45,
+      }));
+      boxes.sort((a, b) => project(a.x, 0, 0).depth - project(b.x, 0, 0).depth);
+      boxes.forEach((item) => {
+        const color = item.funded ? "#1f6a56" : "#8d2f2f";
+        const y1 = item.height;
+        const y0 = 0;
+        const half = 0.42;
+        const depth = 0.55;
+        const top = Math.max(y0, y1);
+        const bottom = Math.min(y0, y1);
+        face([
+          project(item.x - half, bottom, depth),
+          project(item.x + half, bottom, depth),
+          project(item.x + half, top, depth),
+          project(item.x - half, top, depth),
+        ], shade(color, 1));
+        face([
+          project(item.x + half, bottom, -depth),
+          project(item.x + half, bottom, depth),
+          project(item.x + half, top, depth),
+          project(item.x + half, top, -depth),
+        ], shade(color, 0.72));
+        face([
+          project(item.x - half, top, -depth),
+          project(item.x + half, top, -depth),
+          project(item.x + half, top, depth),
+          project(item.x - half, top, depth),
+        ], shade(color, y1 >= 0 ? 1.15 : 0.55));
+        const foot = project(item.x, 0, depth + 0.15);
+        ctx.fillStyle = "#1c2430";
+        ctx.textAlign = "center";
+        ctx.font = "12px Tahoma, Segoe UI, sans-serif";
+        ctx.fillText(item.label, foot.x, foot.y + 18);
+        const cap = project(item.x, y1, 0);
+        ctx.fillStyle = "#5d6b76";
+        ctx.font = "11px Tahoma, Segoe UI, sans-serif";
+        ctx.fillText(tick(item.target), cap.x, cap.y - 8);
+      });
+    }
+
+    function committeeFrame() {
+      const panel = document.getElementById("panel-m4");
+      if (!panel || panel.hidden || !scene3d.items.length) {
+        scene3d.raf = 0;
+        return;
+      }
+      scene3d.t += 0.02;
+      scene3d.items.forEach((item) => {
+        item.height += (item.target - item.height) * 0.14;
+      });
+      drawCommittee3d();
+      scene3d.raf = requestAnimationFrame(committeeFrame);
+    }
+
+    function startCommittee() {
+      if (!scene3d.raf) scene3d.raf = requestAnimationFrame(committeeFrame);
+    }
+
+    function renderAllocation(result) {
+      view.allocation = result;
+      document.getElementById("budget-note").textContent =
+        `مصرف ${money(result.spent)} دلار از ${money(result.budget_usd)}؛ مانده نگهداشت ${money(result.reserve)} دلار. ${result.note}`;
+      document.getElementById("allocation").innerHTML = table(
+        ["گزینه", "نوع", "سهم از طرح", "مبلغ", "تأخیر شروع", "ارزش فعلی کامل"],
+        result.allocations.map((item) => [
+          item.name,
+          item.kind === "stake" ? "افزایش سهم" : "طرح توسعه",
+          num(item.fraction * 100) + "٪",
+          money(item.spend),
+          item.delay_quarters ? `${item.delay_quarters} فصل` : "اکنون",
+          signed(item.npv_full),
+        ])
+      );
+      document.getElementById("alternatives").innerHTML = table(
+        ["رتبه", "گزینه", "اگر تنها انتخاب شود", "ارزش فعلی کامل", "ریسک"],
+        result.alternatives.map((item) => [
+          item.rank,
+          item.name,
+          money(item.spend),
+          signed(item.npv_full),
+          num(item.risk),
+        ])
+      );
+      if (!document.getElementById("panel-m4").hidden) drawAllocationCharts(result);
+      fillAllocationDecision(result);
+    }
+
+    function render(data) {
+      view.data = data;
+      view.scenarios = data.risk.scenarios.filter((item) => item.id !== "custom");
+      const names = productMap(data);
+      document.getElementById("title").textContent = `${data.letter.acronym} — ${data.letter.product_fa}`;
+      document.getElementById("modules").innerHTML = data.modules.map((item, index) =>
+        `<button type="button" class="card module" data-tab="m${index + 1}"><strong>ماژول ${index + 1}</strong>${item.title}</button>`
+      ).join("");
+      document.querySelectorAll("#modules button").forEach((button) => {
+        button.addEventListener("click", () => showTab(button.dataset.tab));
+      });
+      document.getElementById("outcomes").innerHTML = data.outcomes.map((item) => `<li>${item.text}</li>`).join("");
+      fillManagement(data);
+      document.getElementById("companies").innerHTML = table(
+        ["شرکت", "محصول", "خوراک", "مالکیت", "بهره‌برداری", "اسپرد", "تغییر", "سود قابل سرمایه‌گذاری"],
+        data.market.companies.map((row) => [
+          row.name, row.product, row.feedstock, num(row.ownership * 100) + "٪",
+          num(row.utilization * 100) + "٪", num(row.spread_last), signed(row.spread_change), money(row.investable_profit),
+        ])
+      );
+      document.getElementById("flags").innerHTML = data.market.quality.flags.map((flag) =>
+        `<div class="flag">${flag.series} · ${flag.period} · ${flag.detail}</div>`
+      ).join("");
+      document.getElementById("watch").innerHTML = "<div class='note' style='margin-top:10px'>پایش رقبا، تعرفه و برنامه تولید</div>" +
+        data.market.watchlist.map((item) => `<div class="note">${item.kind}: ${item.title} (${item.impact})</div>`).join("");
+      document.getElementById("forecast-total").textContent =
+        `جمع سود عملیاتی منتسب در افق چهار فصل: ${money(data.forecast.portfolio_total)} دلار.`;
+      document.getElementById("causes").innerHTML = table(
+        ["شرکت", "تغییر اسپرد", "محرک غالب", "اقدام اصلاحی"],
+        data.forecast.causes.map((item) => [names[item.company_id] || item.company_id, signed(item.change), item.dominant_driver, item.recommendation])
+      );
+      const stress = data.risk.stress;
+      document.getElementById("stress").textContent =
+        `بدترین سناریو: ${stress.name}. فاصله با پایه: ${money(stress.loss_vs_base)} دلار. نوسان تاریخی سود منتسب: ${money(data.risk.historical_volatility)}. تمرکز HHI: ${num(data.risk.concentration_hhi)}.`;
+      document.getElementById("scenarios").innerHTML = table(
+        ["سناریو", "خانواده", "سود منتسب افق", "فاصله با پایه"],
+        view.scenarios.map((item) => [item.name, item.family, money(item.portfolio_total), signed(item.delta_vs_base)])
+      );
+      document.getElementById("advice").innerHTML = data.risk.recommendations.map((item) => `<li>${item}</li>`).join("");
+      renderAllocation(data.allocation);
+      document.getElementById("tax").textContent = `${data.tax_credit.basis} · ثبت در ${data.tax_credit.registry} · تأیید ${data.tax_credit.approver}`;
+      document.getElementById("costs").innerHTML = data.tax_credit.eligible_costs.map((item) => `<li>${item}</li>`).join("");
+      document.getElementById("disclaimer").textContent = data.disclaimer;
+    }
+
+    function kpiCard(label, value) {
+      return `<article class="kpi"><span>${label}</span><b>${value}</b></article>`;
+    }
+
+    function fillTrade(data) {
+      const trade = data.trade;
+      const node = document.getElementById("trade-cards");
+      if (!trade || !node) return;
+      document.getElementById("trade-rule").textContent = trade.rule;
+      document.getElementById("trade-decision").innerHTML = `<strong>پیشنهاد خرید و فروش. </strong>${trade.headline}`;
+      node.innerHTML = trade.companies.map((item) => `<article class="holding">
+        <header>
+          <div><h3>${item.product}</h3><p>${item.name}</p></div>
+          <span class="badge ${item.feed_action === "buy" ? "ok" : "bad"}">${item.feed_action === "buy" ? "خرید اضافه" : "بدون خرید اضافه"}</span>
+        </header>
+        <dl>
+          <dt>خوراک</dt><dd>${item.feedstock}</dd>
+          <dt>خرید جاری</dt><dd>${money(item.feed_ton)} تن · ${money(item.feed_usd)} دلار</dd>
+          <dt>قیمت خوراک</dt><dd>${num(item.feed_price)} دلار بر تن</dd>
+          <dt>فروش جاری</dt><dd>${money(item.sales_ton)} تن · ${money(item.sales_usd)} دلار</dd>
+          <dt>قیمت محصول</dt><dd>${num(item.product_price)} دلار بر تن</dd>
+          <dt>استراتژی تولید</dt><dd>${item.strategy_names}</dd>
+        </dl>
+        <p>${item.feed_text}</p>
+        <p>${item.product_text}</p>
+      </article>`).join("");
+    }
+
+    function fillTurnaround(data) {
+      const report = data.turnaround;
+      if (!report) return;
+      document.getElementById("turnaround-rule").textContent = report.rule;
+      document.getElementById("turnaround-kpis").innerHTML = [
+        kpiCard("زیان‌ده", money(report.loss_count)),
+        kpiCard("قابل احیا", money(report.revive_count)),
+        kpiCard("واگذاری سهم", money(report.sell_count)),
+        kpiCard("سودده", money(report.profitable_count)),
+      ].join("");
+      document.getElementById("turnaround-decision").innerHTML =
+        `<strong>تصمیم سبد سهام. </strong>${report.headline}`;
+      document.getElementById("turnaround-list").innerHTML = report.companies.map((company) => {
+        const path = company.verdict === "profitable"
+          ? `${company.name} سودده است. جریان نقدی عملیاتی آخرین قرائت ${money(company.ocf_last)} دلار است و هیچ‌کدام از چهار فصل آینده منفی نیست. فاصله اسپرد تا سربه‌سر ${num(company.cushion_usd_per_ton)} دلار بر تن است.`
+          : company.path;
+        const steps = company.actions.length
+          ? `<ul>${company.actions.map((item) => `<li>${item.title}: ${item.detail}</li>`).join("")}</ul>`
+          : "";
+        return `<article class="${company.verdict === "profitable" ? "note" : "flag"}"><strong>${company.name} · ${company.label}</strong><div>${path}</div>${steps}</article>`;
+      }).join("");
+    }
+
+    function fillAllocationDecision(result) {
+      const funded = result.allocations.filter((item) => item.fraction > 0);
+      const rejected = result.allocations.filter((item) => item.fraction === 0);
+      document.getElementById("m4-kpis").innerHTML = [
+        kpiCard("بودجه", money(result.budget_usd)),
+        kpiCard("مصرف پیشنهادی", money(result.spent)),
+        kpiCard("مانده نگهداشت", money(result.reserve)),
+        kpiCard("گزینه فعال", money(funded.length)),
+      ].join("");
+      const run = funded.map((item) => `${item.name} (${item.delay_quarters ? item.delay_quarters + " فصل تأخیر" : "شروع اکنون"})`).join("؛ ");
+      document.getElementById("m4-decision").innerHTML =
+        `<strong>تصمیم کمیته سرمایه. </strong>` +
+        (funded.length ? `اجرا شود: ${run}. ` : "در این سقف بودجه هیچ گزینه‌ای انتخاب نشد. ") +
+        (rejected.length ? `کنار گذاشته شود: ${rejected.map((item) => item.name).join("؛ ")}.` : "");
+    }
+
+    function fillManagement(data) {
+      const companies = data.market.companies;
+      const names = productMap(data);
+      const investable = companies.reduce((sum, row) => sum + row.investable_profit, 0);
+      const meanSpread = companies.reduce((sum, row) => sum + row.spread_last, 0) / companies.length;
+      const weakest = companies.reduce((low, row) => row.spread_change < low.spread_change ? row : low);
+      document.getElementById("m1-kpis").innerHTML = [
+        kpiCard("شرکت در پایش", money(companies.length)),
+        kpiCard("پرچم کیفیت", money(data.market.quality.flags.length)),
+        kpiCard("میانگین اسپرد", num(meanSpread)),
+        kpiCard("سود قابل سرمایه‌گذاری", money(investable)),
+      ].join("");
+      const urgent = data.market.watchlist.filter((item) => item.impact === "بالا");
+      document.getElementById("m1-decision").innerHTML =
+        `<strong>تصمیم مدیر پایش. </strong>` +
+        (data.market.quality.flags.length
+          ? `${money(data.market.quality.flags.length)} مورد اختلاف منبع یا داده کهنه پیش از اتکا به اسپرد بسته شود. `
+          : "کیفیت داده مانع تصمیم نیست. ") +
+        `ضعیف‌ترین تغییر اسپرد برای ${weakest.product} است.` +
+        (urgent.length ? ` موضوع با اثر بالا: ${urgent.map((item) => item.title).join("؛ ")}.` : "");
+      fillTurnaround(data);
+      fillTrade(data);
+
+      const ranked = [...data.forecast.companies].sort((a, b) => b.attributed_total - a.attributed_total);
+      document.getElementById("m2-kpis").innerHTML = [
+        kpiCard("سود منتسب چهار فصل", money(data.forecast.portfolio_total)),
+        kpiCard("بیشترین سهم", names[ranked[0].id] || ranked[0].name),
+        kpiCard("کمترین سهم", names[ranked.at(-1).id] || ranked.at(-1).name),
+        kpiCard("شرکت دارای اقدام", money(data.forecast.causes.length)),
+      ].join("");
+      document.getElementById("m2-decision").innerHTML =
+        `<strong>تصمیم مدیر سرمایه‌گذاری. </strong>` +
+        data.forecast.causes.map((item) => `${names[item.company_id] || item.company_id}: ${item.recommendation}`).join(" ");
+      fillInvestIndicators(data);
+
+      const sensitive = data.risk.sensitivity[0];
+      document.getElementById("m3-kpis").innerHTML = [
+        kpiCard("بدترین سناریو", data.risk.stress.name),
+        kpiCard("فاصله با پایه", money(data.risk.stress.loss_vs_base)),
+        kpiCard("تمرکز پرتفوی", num(data.risk.concentration_hhi)),
+        kpiCard("حساس‌ترین محرک", sensitive.label),
+      ].join("");
+      document.getElementById("m3-decision").innerHTML =
+        `<strong>تصمیم مدیر ریسک. </strong>${data.risk.recommendations.join(" ")}`;
+      fillAllocationDecision(data.allocation);
+      fillHoldings(data);
+    }
+
+    function fillHoldings(data) {
+      const companies = data.market.companies;
+      const verdicts = Object.fromEntries((data.turnaround ? data.turnaround.companies : []).map((item) => [item.id, item]));
+      const stake = companies.reduce((sum, row) => sum + (row.share ? row.share.stake_value_irr : 0), 0);
+      const losses = data.turnaround ? data.turnaround.loss_count : companies.filter((row) => row.ocf_last < 0).length;
+      document.getElementById("overview-kpis").innerHTML = [
+        kpiCard("زیرمجموعه", money(companies.length)),
+        kpiCard("سودده", money(companies.length - losses)),
+        kpiCard("زیان‌ده", money(losses)),
+        kpiCard("ارزش نمونه سهام", tick(stake) + " ریال"),
+      ].join("");
+      document.getElementById("holding-cards").innerHTML = companies.map((row) => {
+        const verdict = verdicts[row.id];
+        const label = verdict ? verdict.label : (row.ocf_last < 0 ? "زیان‌ده" : "سودده");
+        const loss = verdict ? verdict.verdict !== "profitable" : row.ocf_last < 0;
+        const share = row.share;
+        const price = share ? `${money(share.price_irr)} ریال` : "—";
+        const pct = new Intl.NumberFormat("fa-IR", { minimumFractionDigits: 1, maximumFractionDigits: 2 }).format((share ? share.change : 0) * 100);
+        const move = share ? `<span class="${share.change < 0 ? "neg" : "pos"}">${pct}٪</span>` : "—";
+        return `<article class="holding">
+          <header>
+            <div><h3>${row.name}</h3><p>${row.product} · ${share ? share.ticker : "بدون نماد"}</p></div>
+            <span class="badge ${loss ? "bad" : "ok"}">${label}</span>
+          </header>
+          <dl>
+            <dt>سهم مالکیت</dt><dd>${num(row.ownership * 100)}٪</dd>
+            <dt>اسپرد</dt><dd>${num(row.spread_last)} دلار بر تن</dd>
+            <dt>تغییر اسپرد</dt><dd>${signed(row.spread_change)}</dd>
+            <dt>قیمت سهم</dt><dd>${price}</dd>
+            <dt>تغییر قیمت</dt><dd>${move}</dd>
+            <dt>بهره‌برداری</dt><dd>${num(row.utilization * 100)}٪</dd>
+            <dt>نقد منتسب</dt><dd>${money(row.attributed_ocf)} دلار</dd>
+          </dl>
+        </article>`;
+      }).join("");
+    }
+
+    function drawOverview(data) {
+      const rows = data.market.companies;
+      vbars(document.getElementById("overview-spread"), rows.map((row, index) => ({
+        label: row.product,
+        value: row.spread_last,
+        color: COLORS[index % COLORS.length],
+      })));
+      vbars(document.getElementById("overview-price"), rows.map((row, index) => ({
+        label: row.product,
+        value: row.share ? row.share.price_irr : 0,
+        color: COLORS[index % COLORS.length],
+      })));
+      vbars(document.getElementById("overview-ocf"), rows.map((row) => ({
+        label: row.product,
+        value: row.ocf_last,
+        color: row.ocf_last < 0 ? "#8d2f2f" : "#1f6a56",
+      })));
+    }
+
+    function paintActive() {
+      const active = document.querySelector("nav.tabs button.active");
+      const name = active ? active.id.replace("tab-", "") : "dashboard";
+      if (!view.data) return;
+      if (name === "dashboard") drawOverview(view.data);
+      if (name === "m1") drawMarket(view.data);
+      if (name === "m2") drawForecast(view.data);
+      if (name === "m3") {
+        drawScenarios(view.scenarios);
+        drawSensitivity(view.data);
+      }
+      if (name === "m4" && view.allocation) drawAllocationCharts(view.allocation);
+    }
+
+    function markLive(ok) {
+      const node = document.getElementById("live-text");
+      if (!ok) {
+        node.textContent = "وقفه در پایش لحظه‌ای";
+        return;
+      }
+      const clock = new Date().toLocaleTimeString("fa-IR", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+      node.textContent = `پایش لحظه‌ای نمونه · ${clock}`;
+    }
+
+    function redraw() {
+      paintActive();
+    }
+
+    async function refreshShock() {
+      if (!view.shock) return;
+      const response = await fetch("/api/scenario", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({...view.shock, live: true}),
+      });
+      if (!response.ok) return;
+      const result = await response.json();
+      const box = document.getElementById("custom");
+      box.hidden = false;
+      box.textContent = `${result.name}: سود منتسب ${money(result.portfolio_total)} دلار، فاصله با پایه ${money(result.delta_vs_base)} دلار.`;
+      const next = view.scenarios.filter((item) => item.id !== "custom");
+      next.push(result);
+      view.scenarios = next;
+      document.getElementById("scenarios").innerHTML = table(
+        ["سناریو", "خانواده", "سود منتسب افق", "فاصله با پایه"],
+        view.scenarios.map((item) => [item.name, item.family, money(item.portfolio_total), signed(item.delta_vs_base)])
+      );
+    }
+
+    async function refreshLive() {
+      if (view.ticking || document.hidden) return;
+      view.ticking = true;
+      try {
+        const response = await fetch(`/api/package?live=1&budget_usd=${view.budget}`);
+        if (!response.ok) {
+          markLive(false);
+          return;
+        }
+        render(await response.json());
+        await refreshShock();
+        paintActive();
+        markLive(true);
+      } catch (error) {
+        markLive(false);
+      } finally {
+        view.ticking = false;
+      }
+    }
+
+    async function load() {
+      await refreshLive();
+      setInterval(refreshLive, 2000);
+    }
+
+    document.getElementById("budget-form").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const budget = Number(new FormData(event.target).get("budget_usd"));
+      view.budget = budget;
+      const response = await fetch("/api/allocation", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({budget_usd: budget, risk_aversion: 0.15, live: true}),
+      });
+      const result = await response.json();
+      if (!response.ok) {
+        document.getElementById("budget-note").textContent = "بودجه پذیرفته نشد.";
+        return;
+      }
+      renderAllocation(result);
+    });
+
+    document.getElementById("shock").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const form = new FormData(event.target);
+      const body = Object.fromEntries([...form.entries()].map(([key, value]) => [key, Number(value)]));
+      body.name = "سناریوی سفارشی";
+      view.shock = body;
+      const response = await fetch("/api/scenario", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({...body, live: true}),
+      });
+      const result = await response.json();
+      const box = document.getElementById("custom");
+      box.hidden = false;
+      if (!response.ok) {
+        box.textContent = "سناریو پذیرفته نشد. ضریب‌ها باید بین ۰٫۲ و ۳ باشند.";
+        return;
+      }
+      box.textContent = `${result.name}: سود منتسب ${money(result.portfolio_total)} دلار، فاصله با پایه ${money(result.delta_vs_base)} دلار.`;
+      const next = view.scenarios.filter((item) => item.id !== "custom");
+      next.push(result);
+      view.scenarios = next;
+      drawScenarios(view.scenarios);
+      document.getElementById("scenarios").innerHTML = table(
+        ["سناریو", "خانواده", "سود منتسب افق", "فاصله با پایه"],
+        view.scenarios.map((item) => [item.name, item.family, money(item.portfolio_total), signed(item.delta_vs_base)])
+      );
+    });
+
+    let resizeTimer;
+    window.addEventListener("resize", () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(redraw, 150);
+    });
+
+    function renderTechnology(profile) {
+      const coverage = profile.coverage;
+      const percent = coverage.available ? num(coverage.percent) + "٪" : "—";
+      const files = coverage.files.map((item) =>
+        `<tr><td>${item.label}</td><td>${item.file}</td><td>${num(item.percent)}٪</td><td>${item.statements}</td><td>${item.missing}</td></tr>`
+      ).join("");
+      const algorithms = profile.algorithms.map((item) =>
+        `<article class="algo"><strong>${item.module} · ${item.name}</strong><div>${item.formula}</div><p class="note">${item.detail}</p></article>`
+      ).join("");
+      const stack = profile.stack.map((item) =>
+        `<tr><td>${item.layer}</td><td>${item.name}</td><td>${item.role}</td></tr>`
+      ).join("");
+      document.getElementById("tech-root").innerHTML = `
+        <div class="tech-grid">
+          <div>
+            <h2>پوشش تست</h2>
+            <p class="percent">${percent}</p>
+            <p class="note">${coverage.available ? `${money(coverage.covered)} دستور از ${money(coverage.statements)} پوشیده شده و ${money(coverage.missing)} دستور بدون آزمون مانده است. تعداد آزمون‌ها ${money(profile.tests)} است.` : coverage.source}</p>
+            <p class="note">${coverage.source}</p>
+          </div>
+          <div class="chart-box">
+            <h3>پوشش هر بخش</h3>
+            <p class="note">درصد دستورهای اجراشده در pytest</p>
+            <canvas id="coverage-chart"></canvas>
+          </div>
+        </div>
+        <table>
+          <thead><tr><th>بخش</th><th>فایل</th><th>پوشش</th><th>دستور</th><th>بدون پوشش</th></tr></thead>
+          <tbody>${files}</tbody>
+        </table>
+        <h2>الگوریتم‌ها</h2>
+        ${algorithms}
+        <h2>فناوری‌ها</h2>
+        <table>
+          <thead><tr><th>لایه</th><th>فناوری</th><th>نقش</th></tr></thead>
+          <tbody>${stack}</tbody>
+        </table>`;
+      if (coverage.available) {
+        vbars(document.getElementById("coverage-chart"), coverage.files.map((item, index) => ({
+          label: item.label,
+          value: item.percent,
+          color: COLORS[index % COLORS.length],
+        })));
+      }
+    }
+
+    async function loadTechnology() {
+      const response = await fetch("/api/technology");
+      if (!response.ok) {
+        document.getElementById("tech-root").textContent = "دریافت فناوری ناموفق بود.";
+        return;
+      }
+      renderTechnology(await response.json());
+    }
+
+    function renderConnection(profile) {
+      const steps = profile.steps.map((step, index) =>
+        `<li><b>${index + 1}. ${step.title}</b><div>${step.detail}</div></li>`
+      ).join("");
+      const endpoints = profile.endpoints.map((item) =>
+        `<tr><td>${item.method}</td><td><code>${item.path}</code></td><td>${item.effect}</td></tr>`
+      ).join("");
+      const channels = profile.channels.map((item) =>
+        `<tr><td>${item.name}</td><td>${item.state}</td><td>${item.detail}</td></tr>`
+      ).join("");
+      const series = profile.series.map((item) =>
+        `<tr><td>${item.label}</td><td>${item.kind}</td><td>${item.points}</td><td>${num(item.first)}</td><td>${num(item.last)}</td><td>${item.channel}</td></tr>`
+      ).join("");
+      const companies = profile.companies.map((item) =>
+        `<tr><td>${item.name}</td><td>${item.product}</td><td>${item.product_series}</td><td>${item.feedstock}</td><td>${item.feed_series}</td></tr>`
+      ).join("");
+      const flags = profile.quality.flags.map((flag) =>
+        `<div class="flag">${flag.series} · ${flag.period} · ${flag.detail}</div>`
+      ).join("");
+      const secondary = profile.secondary.map((item) => `${item.label} (${item.points} نقطه)`).join("، ");
+      document.getElementById("data-root").innerHTML = `
+        <h2>اتصال داشبورد</h2>
+        <p class="note">${profile.collection.status}. بذر ${profile.collection.seed}. خوراک زنده: ندارد. ذخیره دائمی: ندارد.</p>
+        <ol class="flow">${steps}</ol>
+        <h2>درخواست‌ها</h2>
+        <table><thead><tr><th>روش</th><th>مسیر</th><th>اثر</th></tr></thead><tbody>${endpoints}</tbody></table>
+        <h2>جمع‌آوری داده</h2>
+        <p class="note">بازه ${profile.periods.from} تا ${profile.periods.to}، ${profile.periods.count} فصل. منبع دوم: ${secondary}.</p>
+        <table><thead><tr><th>کانال</th><th>وضعیت</th><th>شرح</th></tr></thead><tbody>${channels}</tbody></table>
+        <h3>سری‌های بارگذاری‌شده</h3>
+        <table><thead><tr><th>سری</th><th>نوع</th><th>نقطه</th><th>ابتدا</th><th>آخر</th><th>کانال</th></tr></thead><tbody>${series}</tbody></table>
+        <h3>ربط شرکت به سری</h3>
+        <table><thead><tr><th>شرکت</th><th>محصول</th><th>سری محصول</th><th>خوراک</th><th>سری خوراک</th></tr></thead><tbody>${companies}</tbody></table>
+        <h3>دریافت مشاهده</h3>
+        <p>تابع <code>${profile.ingest.function}</code> رکورد ${profile.ingest.record} را می‌گیرد. ${profile.ingest.accepts}. ${profile.ingest.rejects}. ${profile.ingest.effect}. این تابع هنوز مسیر HTTP ندارد.</p>
+        <h3>پرچم‌های کیفیت همین کتاب</h3>
+        ${flags}`;
+    }
+
+    async function loadConnection() {
+      const response = await fetch("/api/connection");
+      if (!response.ok) {
+        document.getElementById("data-root").textContent = "دریافت مسیر اتصال ناموفق بود.";
+        return;
+      }
+      renderConnection(await response.json());
+    }
+
+    function showTab(name) {
+      ["dashboard", "m1", "m2", "m3", "m4", "data", "tech"].forEach((tab) => {
+        const panel = document.getElementById("panel-" + tab);
+        const button = document.getElementById("tab-" + tab);
+        if (panel) panel.hidden = tab !== name;
+        if (button) button.classList.toggle("active", tab === name);
+      });
+      const draw = () => {
+        if (!view.data) return;
+        if (name === "dashboard") drawOverview(view.data);
+        if (name === "m1") drawMarket(view.data);
+        if (name === "m2") drawForecast(view.data);
+        if (name === "m3") {
+          drawScenarios(view.scenarios);
+          drawSensitivity(view.data);
+        }
+        if (name === "m4" && view.allocation) drawAllocationCharts(view.allocation);
+      };
+      if (name === "dashboard" || name === "m1" || name === "m2" || name === "m3" || name === "m4") requestAnimationFrame(draw);
+      if (name === "tech") loadTechnology();
+      if (name === "data") loadConnection();
+    }
+
+    ["dashboard", "m1", "m2", "m3", "m4", "data", "tech"].forEach((tab) => {
+      document.getElementById("tab-" + tab).addEventListener("click", () => showTab(tab));
+    });
+
+    load().catch(() => {
+      document.querySelector("main").insertAdjacentHTML("afterbegin", "<p class='card'>بارگذاری داده ناموفق بود.</p>");
+    });
+  </script>
+</body>
+</html>
