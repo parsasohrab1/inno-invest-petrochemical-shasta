@@ -74,6 +74,9 @@ def build_demo() -> dict:
             "ticker": "نمونه-متانول",
             "shares_outstanding": 1_800_000_000,
             "share_price_irr": 18_400,
+            "feed_inventory_ton": 28_000,
+            "product_inventory_ton": 40_000,
+            "contract_cover": 0.55,
         },
         {
             "id": "urea",
@@ -92,6 +95,9 @@ def build_demo() -> dict:
             "ticker": "نمونه-اوره",
             "shares_outstanding": 1_200_000_000,
             "share_price_irr": 9_600,
+            "feed_inventory_ton": 62_000,
+            "product_inventory_ton": 95_000,
+            "contract_cover": 0.82,
         },
         {
             "id": "olefin",
@@ -110,6 +116,9 @@ def build_demo() -> dict:
             "ticker": "نمونه-الفین",
             "shares_outstanding": 800_000_000,
             "share_price_irr": 22_100,
+            "feed_inventory_ton": 75_000,
+            "product_inventory_ton": 18_000,
+            "contract_cover": 0.90,
         },
         {
             "id": "arom",
@@ -128,6 +137,9 @@ def build_demo() -> dict:
             "ticker": "نمونه-آروماتیک",
             "shares_outstanding": 1_500_000_000,
             "share_price_irr": 15_750,
+            "feed_inventory_ton": 18_000,
+            "product_inventory_ton": 22_000,
+            "contract_cover": 0.40,
         },
     ]
     options = [

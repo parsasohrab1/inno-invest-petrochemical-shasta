@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+from psco.benchmark import assess_benchmark
 from psco.demo_data import build_demo
 from psco.modules.capital_optimizer import optimize_allocation
 from psco.modules.market_monitor import market_snapshot
+from psco.modules.production_plan import assess_production
 from psco.modules.scenario_risk import assess_risk
 from psco.modules.spread_forecast import forecast_book
 from psco.modules.turnaround import assess_turnaround
@@ -85,6 +87,40 @@ TAX_CREDIT = {
     ],
 }
 
+FUEL_CERTIFICATE = {
+    "title": "گواهی کاهش مصرف سوخت",
+    "legal_name": "گواهی صرفه‌جویی انرژی",
+    "venue": "بورس انرژی ایران",
+    "not_on": "فرابورس",
+    "approved": "۲۶ اسفند ۱۳۹۹، شورای عالی بورس و اوراق بهادار",
+    "summary": (
+        "اگر طرحی مصرف سوخت را کم کند، پس از اندازه‌گیری خط مبنا و صحت‌سنجی، "
+        "گواهی صرفه‌جویی انرژی به سرمایه‌گذار داده می‌شود. فروش این گواهی در بورس انرژی ایران است "
+        "و در فرابورس معامله نمی‌شود. دارنده می‌تواند گواهی را بفروشد یا تحویل فیزیکی حامل انرژی را بخواهد."
+    ),
+    "kinds": [
+        {
+            "name": "محقق‌شده",
+            "text": "طرح اجرا شده و صرفه‌جویی اندازه‌گیری شده است. دارایی پایه همان سوخت یا حامل انرژی است و گواهی در بازار ثانویه بورس انرژی فروخته می‌شود.",
+        },
+        {
+            "name": "تأمین مالی",
+            "text": "ناشر، مانند شرکت ملی گاز یا توانیر، اوراق را بر مبنای بیع سلف می‌فروشد و وجوه را فقط برای همان طرح صرفه‌جویی خرج می‌کند.",
+        },
+    ],
+    "steps": [
+        "طرح پیش از اجرا به کمیسیون صرفه‌جویی انرژی می‌رود و مصرف پایه اندازه‌گیری می‌شود.",
+        "پس از اجرا، مصرف دوباره اندازه‌گیری و صحت‌سنجی می‌شود.",
+        "به اندازه سوخت صرفه‌جویی‌شده، گواهی محقق‌شده صادر و به سرمایه‌گذار منتقل می‌شود.",
+        "گواهی در بورس انرژی فروخته می‌شود، یا دارنده واجد شرایط تحویل فیزیکی حامل را درخواست می‌کند.",
+    ],
+    "carriers": [
+        "برق و گاز اکنون در بورس انرژی معامله می‌شوند.",
+        "گواهی نفت‌گاز (گازوئیل) در شهریور ۱۴۰۴ پذیرش شده و نماد صنفتگاز برای آن معرفی شده است. اندازه هر قرارداد یک لیتر است.",
+    ],
+    "limit": "حجم و قیمت فروش گواهی در این داشبورد حساب نمی‌شود، چون به اندازه‌گیری مستقل طرح وصل است.",
+}
+
 
 def decision_package(book: dict | None = None, budget_usd: float = 25_000_000, risk_aversion: float = 0.15) -> dict:
     source = book if book is not None else build_demo()
@@ -105,12 +141,15 @@ def decision_package(book: dict | None = None, budget_usd: float = 25_000_000, r
         "modules": modules,
         "outcomes": OUTCOMES,
         "tax_credit": TAX_CREDIT,
+        "fuel_certificate": FUEL_CERTIFICATE,
         "market": market,
         "forecast": forecast,
         "risk": risk,
         "allocation": allocation,
         "turnaround": turnaround,
         "trade": assess_trade(source, allocation),
+        "benchmark": assess_benchmark(source),
+        "production": assess_production(source),
     }
     live = source.get("live")
     if live:

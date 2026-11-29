@@ -31,7 +31,7 @@
     .dot {
       width: 9px; height: 9px; border-radius: 50%; background: #b7e3c4; flex: none;
       box-shadow: 0 0 0 0 rgba(183, 227, 196, 0.8);
-      animation: pulse 1.6s infinite;
+      animation: pulse 1.6s 3;
     }
     @keyframes pulse {
       70% { box-shadow: 0 0 0 8px rgba(183, 227, 196, 0); }
@@ -62,8 +62,12 @@
     nav.tabs { display: flex; gap: 8px; flex-wrap: wrap; padding: 14px 7vw 0; background: #e6efe9; }
     nav.tabs button { background: transparent; color: var(--green); border-color: transparent; font-size: 14px; }
     nav.tabs button.active { background: var(--card); border-color: var(--line); }
-    main[hidden], #panel-tech[hidden], #panel-data[hidden], .module-panel[hidden] { display: none !important; }
-    #panel-tech, #panel-data, .module-panel { padding: 24px 7vw 64px; display: grid; gap: 18px; }
+    nav.subtabs { display: flex; gap: 8px; flex-wrap: wrap; margin: 4px 0 14px; }
+    nav.subtabs button { background: transparent; color: var(--green); border-color: var(--line); font-size: 13px; }
+    nav.subtabs button.active { background: var(--green); color: #fff; }
+    .plan-page[hidden] { display: none !important; }
+    main[hidden], #panel-tech[hidden], #panel-data[hidden], #panel-bench[hidden], .module-panel[hidden] { display: none !important; }
+    #panel-tech, #panel-data, #panel-bench, .module-panel { padding: 24px 7vw 64px; display: grid; gap: 18px; }
     .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 12px; }
     .kpi { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; }
     .kpi span { display: block; color: var(--muted); font-size: 13px; }
@@ -78,6 +82,11 @@
     .algo { border-top: 1px solid var(--line); padding-top: 10px; margin-top: 10px; }
     .algo strong { color: var(--green); }
     .flag { background: #fff6ef; border-radius: 10px; padding: 8px 10px; margin-top: 8px; }
+    .meters { display: grid; grid-template-columns: repeat(9, 1fr); gap: 8px; margin: 8px 0 12px; }
+    .meters.fuel { grid-template-columns: repeat(5, 1fr); }
+    .meter { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 8px 4px; text-align: center; }
+    .meter b { display: block; font-size: 18px; color: var(--green); line-height: 1.3; }
+    .meter span { display: block; color: var(--muted); font-size: 11px; }
     .holdings { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 12px 0; }
     .holding { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; }
     .holding header { background: transparent; color: inherit; padding: 0; display: flex; justify-content: space-between; gap: 8px; align-items: start; }
@@ -94,11 +103,11 @@
     details { margin-top: 8px; }
     summary { cursor: pointer; color: var(--green); }
     @media (max-width: 980px) {
-      .grid, .charts, .charts.even, .tech-grid, .kpis, .holdings { grid-template-columns: 1fr 1fr; }
+      .grid, .charts, .charts.even, .tech-grid, .kpis, .holdings, .meters { grid-template-columns: 1fr 1fr; }
     }
     @media (max-width: 640px) {
-      .grid, .charts, .charts.even, .tech-grid, .kpis, .holdings { grid-template-columns: 1fr; }
-      header, main, nav.tabs, #panel-tech, #panel-data { padding-right: 16px; padding-left: 16px; }
+      .grid, .charts, .charts.even, .tech-grid, .kpis, .holdings, .meters { grid-template-columns: 1fr; }
+      header, main, nav.tabs, #panel-tech, #panel-data, #panel-bench, .module-panel { padding-right: 16px; padding-left: 16px; }
     }
   </style>
 </head>
@@ -110,11 +119,14 @@
   </header>
   <nav class="tabs">
     <button type="button" id="tab-dashboard" class="active">نمای کلی</button>
+    <button type="button" id="tab-credit">اعتبار مالیاتی و گواهی سوخت</button>
     <button type="button" id="tab-m1">ماژول ۱ · پایش سرمایه‌پذیر</button>
     <button type="button" id="tab-m2">ماژول ۲ · پیش‌بینی اسپرد</button>
     <button type="button" id="tab-m3">ماژول ۳ · ریسک پرتفوی</button>
     <button type="button" id="tab-m4">ماژول ۴ · تخصیص سرمایه</button>
+    <button type="button" id="tab-plan">بهینه‌سازی برنامه‌ریزی تولید</button>
     <button type="button" id="tab-data">اتصال و جمع‌آوری داده</button>
+    <button type="button" id="tab-bench">بنچ‌مارک جهانی</button>
     <button type="button" id="tab-tech">فناوری و پوشش تست</button>
   </nav>
   <main id="panel-dashboard">
@@ -143,16 +155,34 @@
     </section>
     <section class="grid" id="modules"></section>
     <section class="card">
-      <h2>دستاوردهایی که از محصول خواسته شده است</h2>
-      <ol class="outcomes" id="outcomes"></ol>
+      <h2>دستاوردها</h2>
+      <div class="meters" id="outcome-meters"></div>
+      <div class="chart-box">
+        <canvas id="outcome-3d"></canvas>
+      </div>
     </section>
+  </main>
+  <section id="panel-credit" class="module-panel" hidden>
     <section class="card">
       <h2>سازوکار اعتبار مالیاتی تحقیق و توسعه</h2>
       <p id="tax"></p>
+      <h3>هزینه‌های قابل قبول</h3>
       <ul id="costs"></ul>
+      <h3>شرط‌ها</h3>
+      <ul id="tax-conditions"></ul>
+    </section>
+    <section class="card">
+      <h2>گواهی کاهش مصرف سوخت و فروش آن</h2>
+      <p id="fuel-lead"></p>
+      <p class="note" id="fuel-limit"></p>
+      <div class="holdings" id="fuel-kinds"></div>
+      <h3>مسیر صدور و فروش</h3>
+      <ol class="outcomes" id="fuel-steps"></ol>
+      <h3>حامل‌های اعلام‌شده</h3>
+      <ul id="fuel-carriers"></ul>
       <p class="note" id="disclaimer"></p>
     </section>
-  </main>
+  </section>
   <section id="panel-m1" class="module-panel" hidden>
     <section class="card">
       <h2>ماژول ۱ · یکپارچه‌سازی داده‌های بازار و پایش شرکت‌های سرمایه‌پذیر</h2>
@@ -224,9 +254,14 @@
       <div class="charts single">
         <div class="chart-box">
           <h3>سود منتسب در چهار فصل آینده</h3>
-          <p class="note">دلار، به تفکیک شرکت</p>
+          <p class="note">دلار، به تفکیک شرکت. افق تصمیم کمیته همین چهار فصل است.</p>
           <canvas id="forecast-group"></canvas>
         </div>
+      </div>
+      <div class="chart-box">
+        <h3>چشم‌انداز هشت فصل پرتفوی</h3>
+        <p class="note" id="outlook-note">باند بالا و پایین سناریوی قیمت محصول است، نه قیمت منتشرشده بازار.</p>
+        <canvas id="outlook-m2"></canvas>
       </div>
       <div class="chart-box">
         <h3>تجزیه تغییر اسپرد در فصل آخر</h3>
@@ -281,7 +316,7 @@
       <div class="decision" id="m4-decision"></div>
       <div class="chart-box">
         <h3>تصمیم کمیته، سه‌بعدی</h3>
-        <p class="note">ارتفاع ستون ارزش فعلی است. سبز اجرا می‌شود و قرمز کنار گذاشته می‌شود. نما با هر قرائت می‌چرخد و تازه می‌شود.</p>
+        <p class="note">ارتفاع ستون ارزش فعلی است. سبز اجرا می‌شود و قرمز کنار گذاشته می‌شود. نما سه دور می‌چرخد و بعد ثابت می‌ماند.</p>
         <canvas id="committee-3d"></canvas>
       </div>
       <form id="budget-form">
@@ -308,6 +343,98 @@
       </details>
     </section>
   </section>
+  <section id="panel-plan" class="module-panel" hidden>
+    <section class="card">
+      <h2>بهینه‌سازی برنامه‌ریزی تولید</h2>
+      <p class="note" id="plan-method"></p>
+      <div class="decision" id="plan-headline"></div>
+      <div class="kpis" id="plan-kpis"></div>
+      <nav class="subtabs" id="plan-subtabs">
+        <button type="button" data-plan="summary" class="active">نمای برنامه</button>
+        <button type="button" data-plan="feed">ترکیب خوراک</button>
+        <button type="button" data-plan="slate">سبد محصول</button>
+        <button type="button" data-plan="capacity">ظرفیت دستگاه</button>
+        <button type="button" data-plan="shadow">ارزش حاشیه‌ای</button>
+        <button type="button" data-plan="capital">اولویت سرمایه</button>
+      </nav>
+      <div id="plan-summary" class="plan-page">
+        <div class="chart-box">
+          <h3>حاشیه فصل</h3>
+          <p class="note">دلار؛ برنامه جاری در برابر ترکیب بهینه خوراک و سبد</p>
+          <canvas id="plan-margin"></canvas>
+        </div>
+        <div style="overflow-x:auto"><table id="plan-modes"></table></div>
+      </div>
+      <div id="plan-feed" class="plan-page" hidden>
+        <div class="chart-box">
+          <h3>تن خوراک</h3>
+          <p class="note">خرید جاری در برابر خریدی که برنامه‌ریزی خطی انتخاب می‌کند</p>
+          <canvas id="plan-feed-chart"></canvas>
+        </div>
+        <div style="overflow-x:auto"><table id="plan-feed-table"></table></div>
+      </div>
+      <div id="plan-slate" class="plan-page" hidden>
+        <div class="chart-box">
+          <h3>تن محصول</h3>
+          <p class="note">سبد جاری در برابر سبد بهینه. قیمت پروپان و محصولات جانبی به سری نمونه وصل است.</p>
+          <canvas id="plan-slate-chart"></canvas>
+        </div>
+        <div style="overflow-x:auto"><table id="plan-slate-table"></table></div>
+      </div>
+      <div id="plan-capacity" class="plan-page" hidden>
+        <div class="chart-box">
+          <h3>بهره‌برداری از ظرفیت</h3>
+          <p class="note">درصد ظرفیت دستگاه در برنامه بهینه</p>
+          <canvas id="plan-capacity-chart"></canvas>
+        </div>
+        <div style="overflow-x:auto"><table id="plan-capacity-table"></table></div>
+      </div>
+      <div id="plan-shadow" class="plan-page" hidden>
+        <div class="chart-box">
+          <h3>ارزش یک تن ظرفیت اضافه</h3>
+          <p class="note">دلار حاشیه در فصل برای یک تن گشودن قید. صفر یعنی قید باز است.</p>
+          <canvas id="plan-shadow-chart"></canvas>
+        </div>
+      </div>
+      <div id="plan-capital" class="plan-page" hidden>
+        <div class="chart-box">
+          <h3>حاشیه اضافه‌شده هر طرح</h3>
+          <p class="note">دلار در فصل، اگر فقط همان ظرفیت باز شود</p>
+          <canvas id="plan-capital-chart"></canvas>
+        </div>
+        <div style="overflow-x:auto"><table id="plan-capital-table"></table></div>
+      </div>
+    </section>
+  </section>
+  <section id="panel-bench" hidden>
+    <section class="card">
+      <h2>بنچ‌مارک جهانی</h2>
+      <p class="note" id="bench-headline"></p>
+      <div class="kpis" id="bench-kpis"></div>
+      <h3>برندهای مقایسه</h3>
+      <div style="overflow-x:auto"><table id="bench-brands"></table></div>
+      <div class="charts even">
+        <div class="chart-box">
+          <h3>امتیاز قابلیت</h3>
+          <p class="note">از ۵؛ پس از بستن شکاف‌های داخلی</p>
+          <canvas id="bench-scores"></canvas>
+        </div>
+        <div class="chart-box">
+          <h3>چشم‌انداز هشت فصل</h3>
+          <p class="note">سود منتسب پرتفوی، دلار</p>
+          <canvas id="outlook-bench"></canvas>
+        </div>
+      </div>
+      <h3>پوشش موجودی و قرارداد</h3>
+      <div class="holdings" id="bench-positions"></div>
+      <h3>جدول قابلیت</h3>
+      <div style="overflow-x:auto"><table id="bench-matrix"></table></div>
+      <h3>مزیت این داشبورد</h3>
+      <ul id="bench-advantages"></ul>
+      <h3>نواقصی که داخل این محصول بسته نمی‌شود</h3>
+      <ul id="bench-gaps"></ul>
+    </section>
+  </section>
   <section id="panel-tech" hidden>
     <div id="tech-root" class="card">در حال بارگذاری فناوری و پوشش تست...</div>
   </section>
@@ -320,7 +447,7 @@
     const money = (value) => new Intl.NumberFormat("fa-IR", { maximumFractionDigits: 0 }).format(value);
     const num = (value) => new Intl.NumberFormat("fa-IR", { maximumFractionDigits: 1 }).format(value);
     const signed = (value) => `<span class="${value < 0 ? "neg" : "pos"}">${num(value)}</span>`;
-    const view = { data: null, allocation: null, scenarios: [], budget: 25000000, shock: null, ticking: false };
+    const view = { data: null, allocation: null, scenarios: [], budget: 25000000, shock: null, ticking: false, planTab: "summary" };
 
     function table(headers, rows) {
       const head = headers.map((item) => `<th>${item}</th>`).join("");
@@ -718,6 +845,56 @@
       })));
       syncInvest(data);
       startInvest();
+      drawOutlook(document.getElementById("outlook-m2"), data.benchmark);
+      const note = document.getElementById("outlook-note");
+      if (note && data.benchmark) note.textContent = data.benchmark.outlook.note;
+    }
+
+    function drawOutlook(canvas, benchmark) {
+      if (!canvas || !benchmark) return;
+      const outlook = benchmark.outlook;
+      lines(canvas, outlook.labels, [
+        { label: "پایه", color: "#0e3b32", values: outlook.base },
+        { label: "قیمت محصول +۸٪", color: "#1f6a56", values: outlook.bull },
+        { label: "قیمت محصول −۱۵٪", color: "#8d2f2f", values: outlook.bear },
+      ]);
+    }
+
+    function fillBenchmark(data) {
+      const bench = data.benchmark;
+      if (!bench) return;
+      document.getElementById("bench-headline").textContent = bench.headline;
+      document.getElementById("bench-kpis").innerHTML = [
+        kpiCard("امتیاز قابلیت", `${num(bench.score)} از ۵`),
+        kpiCard("افق چشم‌انداز", `${bench.outlook.horizon} فصل`),
+        kpiCard("برند مقایسه‌شده", String(bench.peers.length)),
+        kpiCard("شکاف باز", String(bench.gaps.length)),
+      ].join("");
+      document.getElementById("bench-brands").innerHTML = `<thead><tr><th>برند</th><th>محصول</th><th>نقش</th></tr></thead><tbody>${
+        bench.peers.map((item) => `<tr><td>${item.brand}</td><td>${item.product}</td><td>${item.role}</td></tr>`).join("")
+      }</tbody>`;
+      document.getElementById("bench-matrix").innerHTML = `<thead><tr><th>معیار</th><th>این داشبورد</th><th>فروشندگان قیمت</th><th>برنامه‌ریزی کارخانه</th><th>عملیات لحظه‌ای</th><th>امتیاز</th></tr></thead><tbody>${
+        bench.criteria.map((item) => `<tr><td>${item.name}</td><td>${item.psco}</td><td>${item.market}</td><td>${item.plant}</td><td>${item.operations}</td><td>${num(item.score)}</td></tr>`).join("")
+      }</tbody>`;
+      document.getElementById("bench-advantages").innerHTML = bench.advantages.map((item) => `<li>${item}</li>`).join("");
+      document.getElementById("bench-gaps").innerHTML = bench.gaps.map((item) => `<li>${item}</li>`).join("");
+      document.getElementById("bench-positions").innerHTML = bench.positions.map((item) => `<article class="holding">
+        <header><div><h3>${item.product}</h3><p>${item.known ? "داده نمونه انبار و قرارداد" : "موجودی ثبت نشده"}</p></div>
+        <span class="badge ${item.cover_ton > 0 ? "bad" : "ok"}">${item.cover_ton > 0 ? "کمبود پوشش" : "پوشش کافی"}</span></header>
+        <dl>
+          <dt>روز خوراک</dt><dd>${item.feed_days == null ? "—" : num(item.feed_days)}</dd>
+          <dt>روز محصول</dt><dd>${item.product_days == null ? "—" : num(item.product_days)}</dd>
+          <dt>کمبود تا هدف</dt><dd>${money(item.cover_ton)} تن</dd>
+          <dt>بدون قرارداد</dt><dd>${money(item.contract_gap_ton)} تن</dd>
+          <dt>موجودی مازاد محصول</dt><dd>${money(item.excess_product_ton)} تن</dd>
+        </dl>
+      </article>`).join("");
+      hbars(document.getElementById("bench-scores"), bench.criteria.map((item) => ({
+        label: item.name,
+        value: item.score,
+        color: item.closed ? "#1f6a56" : "#a67c3d",
+      })));
+      drawOutlook(document.getElementById("outlook-bench"), bench);
     }
 
     const DRIVERS = ["قیمت محصول", "خوراک", "انرژی", "حمل"];
@@ -864,18 +1041,40 @@
       });
     }
 
+    const DANCE_TURNS = 3;
+    const DANCE_TURN_MS = 2400;
+
+    function turnScene(scene, now) {
+      if (scene.settled) return false;
+      if (scene.lastNow == null) {
+        scene.lastNow = now;
+        scene.danceFrom = scene.t;
+        scene.spun = 0;
+      }
+      scene.spun += Math.min(Math.max(now - scene.lastNow, 0), 500);
+      scene.lastNow = now;
+      const progress = Math.min(1, scene.spun / (DANCE_TURNS * DANCE_TURN_MS));
+      scene.t = scene.danceFrom + progress * Math.PI * 2 * DANCE_TURNS;
+      if (progress >= 1) scene.settled = true;
+      return true;
+    }
+
+    function easeBars(list, settled) {
+      list.forEach((item) => {
+        item.height = settled ? item.target : item.height + (item.target - item.height) * 0.14;
+      });
+    }
+
     function investFrame() {
       const panel = document.getElementById("panel-m2");
       if (!panel || panel.hidden || !sceneInvest.bars.length) {
         sceneInvest.raf = 0;
         return;
       }
-      sceneInvest.t += 0.02;
-      sceneInvest.bars.forEach((item) => {
-        item.height += (item.target - item.height) * 0.14;
-      });
+      const moving = turnScene(sceneInvest, performance.now());
+      easeBars(sceneInvest.bars, sceneInvest.settled);
       drawInvest3d();
-      sceneInvest.raf = requestAnimationFrame(investFrame);
+      sceneInvest.raf = moving && !sceneInvest.settled ? requestAnimationFrame(investFrame) : 0;
     }
 
     function startInvest() {
@@ -1064,12 +1263,10 @@
         scene3d.raf = 0;
         return;
       }
-      scene3d.t += 0.02;
-      scene3d.items.forEach((item) => {
-        item.height += (item.target - item.height) * 0.14;
-      });
+      const moving = turnScene(scene3d, performance.now());
+      easeBars(scene3d.items, scene3d.settled);
       drawCommittee3d();
-      scene3d.raf = requestAnimationFrame(committeeFrame);
+      scene3d.raf = moving && !scene3d.settled ? requestAnimationFrame(committeeFrame) : 0;
     }
 
     function startCommittee() {
@@ -1116,7 +1313,6 @@
       document.querySelectorAll("#modules button").forEach((button) => {
         button.addEventListener("click", () => showTab(button.dataset.tab));
       });
-      document.getElementById("outcomes").innerHTML = data.outcomes.map((item) => `<li>${item.text}</li>`).join("");
       fillManagement(data);
       document.getElementById("companies").innerHTML = table(
         ["شرکت", "محصول", "خوراک", "مالکیت", "بهره‌برداری", "اسپرد", "تغییر", "سود قابل سرمایه‌گذاری"],
@@ -1145,9 +1341,22 @@
       );
       document.getElementById("advice").innerHTML = data.risk.recommendations.map((item) => `<li>${item}</li>`).join("");
       renderAllocation(data.allocation);
-      document.getElementById("tax").textContent = `${data.tax_credit.basis} · ثبت در ${data.tax_credit.registry} · تأیید ${data.tax_credit.approver}`;
-      document.getElementById("costs").innerHTML = data.tax_credit.eligible_costs.map((item) => `<li>${item}</li>`).join("");
       document.getElementById("disclaimer").textContent = data.disclaimer;
+      fillCredit(data);
+    }
+
+    function fillCredit(data) {
+      const tax = data.tax_credit;
+      const fuel = data.fuel_certificate;
+      if (!tax || !fuel) return;
+      document.getElementById("tax").textContent = `${tax.basis} · ثبت در ${tax.registry} · تأیید ${tax.approver}`;
+      document.getElementById("costs").innerHTML = tax.eligible_costs.map((item) => `<li>${item}</li>`).join("");
+      document.getElementById("tax-conditions").innerHTML = tax.conditions.map((item) => `<li>${item}</li>`).join("");
+      document.getElementById("fuel-lead").textContent = `${fuel.legal_name}. تصویب: ${fuel.approved}. محل معامله: ${fuel.venue}. این گواهی در ${fuel.not_on} معامله نمی‌شود.`;
+      document.getElementById("fuel-limit").textContent = fuel.limit;
+      document.getElementById("fuel-kinds").innerHTML = fuel.kinds.map((item) => `<article class="holding"><header><h3>${item.name}</h3></header><p>${item.text}</p></article>`).join("");
+      document.getElementById("fuel-steps").innerHTML = fuel.steps.map((item) => `<li>${item}</li>`).join("");
+      document.getElementById("fuel-carriers").innerHTML = fuel.carriers.map((item) => `<li>${item}</li>`).join("");
     }
 
     function kpiCard(label, value) {
@@ -1172,6 +1381,9 @@
           <dt>فروش جاری</dt><dd>${money(item.sales_ton)} تن · ${money(item.sales_usd)} دلار</dd>
           <dt>قیمت محصول</dt><dd>${num(item.product_price)} دلار بر تن</dd>
           <dt>استراتژی تولید</dt><dd>${item.strategy_names}</dd>
+          <dt>روز پوشش خوراک</dt><dd>${item.feed_days == null ? "—" : num(item.feed_days)}</dd>
+          <dt>کمبود تا ۴۵ روز</dt><dd>${money(item.cover_ton || 0)} تن</dd>
+          <dt>خوراک بدون قرارداد</dt><dd>${money(item.contract_gap_ton || 0)} تن</dd>
         </dl>
         <p>${item.feed_text}</p>
         <p>${item.product_text}</p>
@@ -1302,6 +1514,139 @@
       }).join("");
     }
 
+    const sceneOutcome = { t: 0.4, items: [], raf: 0 };
+
+    function outcomeMeters(data) {
+      const companies = data.market.companies.length || 1;
+      const scenarios = (data.risk.scenarios || []).filter((item) => item.id !== "custom").length;
+      const units = data.production ? data.production.units : [];
+      const binding = units.filter((unit) => unit.binding).length;
+      const budget = data.allocation.budget_usd || 1;
+      return [
+        { id: "forward", label: "پیش‌بینی", value: Math.round(data.forecast.horizon / 8 * 100), color: "#0e3b32" },
+        { id: "integrate", label: "داده", value: Math.round(Math.min(companies, 4) / 4 * 100), color: "#1c6e8c" },
+        { id: "cashflow", label: "سناریو", value: Math.min(100, Math.round(scenarios / 8 * 100)), color: "#0e3b32" },
+        { id: "risk", label: "ریسک", value: Math.round((1 - data.risk.concentration_hhi) * 100), color: "#a67c3d" },
+        { id: "allocate", label: "تخصیص", value: Math.round(data.allocation.spent / budget * 100), color: "#1f6a56" },
+        { id: "speed", label: "پایش", value: data.live && data.live.active ? 100 : 0, color: "#1f6a56" },
+        { id: "advisor", label: "اقدام", value: Math.round(data.forecast.causes.length / companies * 100), color: "#0e3b32" },
+        { id: "method", label: "روش", value: Math.round(data.benchmark.score / data.benchmark.score_max * 100), color: "#6b4c7a" },
+        { id: "sim", label: "شبیه‌سازی", value: units.length ? Math.round(binding / units.length * 100) : 0, color: "#8d4b2f" },
+      ];
+    }
+
+    function paintMeters(id, rows) {
+      const node = document.getElementById(id);
+      if (!node) return;
+      node.innerHTML = rows.map((row) => `<article class="meter"><b style="color:${row.color}">${num(row.value)}</b><span>${row.label}</span></article>`).join("");
+    }
+
+    function syncIso(scene, rows) {
+      scene.items = rows.map((row) => {
+        const prev = scene.items.find((item) => item.id === row.id);
+        return { id: row.id, label: row.label, color: row.color, target: row.value, height: prev ? prev.height : 0 };
+      });
+    }
+
+    function drawIso(canvas, scene) {
+      if (!canvas || !canvas.parentElement || canvas.parentElement.clientWidth < 40) return;
+      const heightPx = 360;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const cssW = Math.max(canvas.parentElement.clientWidth - 16, 280);
+      const pixelW = Math.round(cssW * dpr);
+      const pixelH = Math.round(heightPx * dpr);
+      if (canvas.width !== pixelW || canvas.height !== pixelH) {
+        canvas.style.width = "100%";
+        canvas.style.height = heightPx + "px";
+        canvas.width = pixelW;
+        canvas.height = pixelH;
+      }
+      const ctx = canvas.getContext("2d");
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.direction = "ltr";
+      ctx.clearRect(0, 0, cssW, heightPx);
+      ctx.fillStyle = "#fffdf9";
+      ctx.fillRect(0, 0, cssW, heightPx);
+      const items = scene.items;
+      if (!items.length) return;
+      const maxAbs = Math.max(...items.map((item) => Math.abs(item.target)), ...items.map((item) => Math.abs(item.height)), 1);
+      const angle = 0.5 + Math.sin(scene.t) * 0.35;
+      const scale = Math.min(cssW, 1100) / (items.length + 6);
+      const vscale = 150 / maxAbs;
+      const cx = cssW * 0.52;
+      const cy = heightPx * 0.62;
+      const project = (x, y, z) => {
+        const xr = x * Math.cos(angle) - z * Math.sin(angle);
+        const zr = x * Math.sin(angle) + z * Math.cos(angle);
+        return { x: cx + xr * scale, y: cy - y * vscale + zr * scale * 0.42 };
+      };
+      const face = (points, fill) => {
+        ctx.beginPath();
+        points.forEach((point, index) => index ? ctx.lineTo(point.x, point.y) : ctx.moveTo(point.x, point.y));
+        ctx.closePath();
+        ctx.fillStyle = fill;
+        ctx.fill();
+        ctx.strokeStyle = "rgba(28, 36, 48, 0.16)";
+        ctx.stroke();
+      };
+      ctx.strokeStyle = "#e4ddd0";
+      for (let step = -Math.ceil(items.length / 2) - 1; step <= Math.ceil(items.length / 2) + 1; step += 1) {
+        const a = project(step, 0, -1.1);
+        const b = project(step, 0, 1.1);
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y);
+        ctx.lineTo(b.x, b.y);
+        ctx.stroke();
+      }
+      const boxes = items.map((item, index) => ({ ...item, x: (index - (items.length - 1) / 2) * 1.25 }));
+      boxes.forEach((item) => {
+        const shown = Math.abs(item.height) < 0.5 ? 0.04 * maxAbs : item.height;
+        const color = item.color;
+        const half = 0.36;
+        const depth = 0.48;
+        const top = Math.max(0, shown);
+        face([
+          project(item.x - half, 0, depth),
+          project(item.x + half, 0, depth),
+          project(item.x + half, top, depth),
+          project(item.x - half, top, depth),
+        ], shade(color, 1));
+        face([
+          project(item.x + half, 0, -depth),
+          project(item.x + half, 0, depth),
+          project(item.x + half, top, depth),
+          project(item.x + half, top, -depth),
+        ], shade(color, 0.72));
+        face([
+          project(item.x - half, top, -depth),
+          project(item.x + half, top, -depth),
+          project(item.x + half, top, depth),
+          project(item.x - half, top, depth),
+        ], shade(color, 1.12));
+        const foot = project(item.x, 0, depth + 0.2);
+        ctx.fillStyle = "#1c2430";
+        ctx.textAlign = "center";
+        ctx.font = "12px Tahoma, Segoe UI, sans-serif";
+        ctx.fillText(item.label, foot.x, foot.y + 16);
+        const cap = project(item.x, top, 0);
+        ctx.fillStyle = "#5d6b76";
+        ctx.font = "11px Tahoma, Segoe UI, sans-serif";
+        ctx.fillText(tick(item.target), cap.x, cap.y - 8);
+      });
+    }
+
+    function overviewFrame() {
+      const panel = document.getElementById("panel-dashboard");
+      if (!panel || panel.hidden || !sceneOutcome.items.length) {
+        sceneOutcome.raf = 0;
+        return;
+      }
+      const moving = turnScene(sceneOutcome, performance.now());
+      easeBars(sceneOutcome.items, sceneOutcome.settled);
+      drawIso(document.getElementById("outcome-3d"), sceneOutcome);
+      sceneOutcome.raf = moving && !sceneOutcome.settled ? requestAnimationFrame(overviewFrame) : 0;
+    }
+
     function drawOverview(data) {
       const rows = data.market.companies;
       vbars(document.getElementById("overview-spread"), rows.map((row, index) => ({
@@ -1319,6 +1664,10 @@
         value: row.ocf_last,
         color: row.ocf_last < 0 ? "#8d2f2f" : "#1f6a56",
       })));
+      const outcomes = outcomeMeters(data);
+      paintMeters("outcome-meters", outcomes);
+      syncIso(sceneOutcome, outcomes);
+      if (!sceneOutcome.raf) sceneOutcome.raf = requestAnimationFrame(overviewFrame);
     }
 
     function paintActive() {
@@ -1333,6 +1682,11 @@
         drawSensitivity(view.data);
       }
       if (name === "m4" && view.allocation) drawAllocationCharts(view.allocation);
+      if (name === "bench") fillBenchmark(view.data);
+      if (name === "plan") {
+        fillPlan(view.data);
+        drawPlan(view.data);
+      }
     }
 
     function markLive(ok) {
@@ -1550,8 +1904,92 @@
       renderConnection(await response.json());
     }
 
+    function fillPlan(data) {
+      const plan = data.production;
+      if (!plan) return;
+      document.getElementById("plan-method").textContent = plan.method;
+      document.getElementById("plan-headline").innerHTML = `<strong>تصمیم برنامه تولید. </strong>${plan.headline}`;
+      document.getElementById("plan-kpis").innerHTML = [
+        kpiCard("حاشیه بهینه", `${money(plan.margin)} دلار`),
+        kpiCard("حاشیه جاری", `${money(plan.current_margin)} دلار`),
+        kpiCard("بهبود فصل", `${money(plan.uplift)} دلار`),
+        kpiCard("طرح پذیرفته", String(plan.adopt_count)),
+      ].join("");
+      document.getElementById("plan-modes").innerHTML = `<thead><tr><th>حالت تولید</th><th>مجتمع</th><th>حاشیه هر تن خوراک</th><th>خوراک جاری</th><th>خوراک بهینه</th><th>وضعیت</th></tr></thead><tbody>${
+        plan.modes.map((item) => `<tr><td>${item.name}</td><td>${item.plant}</td><td>${money(item.margin_per_ton)}</td><td>${money(item.current_ton)}</td><td>${money(item.optimal_ton)}</td><td>${item.selected ? "فعال" : "کنار گذاشته"}</td></tr>`).join("")
+      }</tbody>`;
+      document.getElementById("plan-feed-table").innerHTML = `<thead><tr><th>خوراک</th><th>قیمت</th><th>سقف</th><th>جاری</th><th>بهینه</th><th>بهای خرید بهینه</th></tr></thead><tbody>${
+        plan.feeds.map((item) => `<tr><td>${item.name}</td><td>${num(item.price)}</td><td>${money(item.limit)}</td><td>${money(item.current_ton)}</td><td>${money(item.optimal_ton)}</td><td>${money(item.cost)}</td></tr>`).join("")
+      }</tbody>`;
+      document.getElementById("plan-slate-table").innerHTML = `<thead><tr><th>محصول</th><th>قیمت</th><th>جاری</th><th>بهینه</th><th>درآمد بهینه</th></tr></thead><tbody>${
+        plan.products.map((item) => `<tr><td>${item.name}</td><td>${num(item.price)}</td><td>${money(item.current_ton)}</td><td>${money(item.optimal_ton)}</td><td>${money(item.revenue)}</td></tr>`).join("")
+      }</tbody>`;
+      document.getElementById("plan-capacity-table").innerHTML = `<thead><tr><th>دستگاه</th><th>مجتمع</th><th>ظرفیت</th><th>مصرف</th><th>بهره‌برداری</th><th>ارزش حاشیه‌ای</th></tr></thead><tbody>${
+        plan.units.map((item) => `<tr><td>${item.name}</td><td>${item.plant}</td><td>${money(item.capacity)}</td><td>${money(item.used)}</td><td>${num(item.utilization)}٪</td><td>${money(item.shadow)}</td></tr>`).join("")
+      }</tbody>`;
+      document.getElementById("plan-capital-table").innerHTML = `<thead><tr><th>رتبه</th><th>طرح</th><th>تن اضافه</th><th>سرمایه</th><th>حاشیه اضافه در فصل</th><th>بازگشت (فصل)</th><th>تصمیم</th></tr></thead><tbody>${
+        plan.projects.map((item) => `<tr><td>${item.rank}</td><td>${item.name}</td><td>${money(item.extra_ton)}</td><td>${money(item.capex)}</td><td>${money(item.uplift_q)}</td><td>${item.payback_quarters == null ? "—" : num(item.payback_quarters)}</td><td>${item.adopt ? "اجرا شود" : "کنار گذاشته شود"}</td></tr>`).join("")
+      }</tbody>`;
+    }
+
+    function drawPlan(data) {
+      const plan = data.production;
+      if (!plan) return;
+      const page = view.planTab || "summary";
+      if (page === "summary") {
+        grouped(document.getElementById("plan-margin"), ["برنامه جاری", "برنامه بهینه"], [
+          { label: "حاشیه فصل", color: "#0e3b32", values: [plan.current_margin, plan.margin] },
+        ]);
+      }
+      if (page === "feed") {
+        grouped(document.getElementById("plan-feed-chart"), plan.feeds.map((item) => item.name), [
+          { label: "جاری", color: "#a67c3d", values: plan.feeds.map((item) => item.current_ton) },
+          { label: "بهینه", color: "#1f6a56", values: plan.feeds.map((item) => item.optimal_ton) },
+        ]);
+      }
+      if (page === "slate") {
+        const shown = plan.products.filter((item) => item.optimal_ton > 1 || item.current_ton > 1);
+        grouped(document.getElementById("plan-slate-chart"), shown.map((item) => item.name), [
+          { label: "جاری", color: "#a67c3d", values: shown.map((item) => item.current_ton) },
+          { label: "بهینه", color: "#1c6e8c", values: shown.map((item) => item.optimal_ton) },
+        ]);
+      }
+      if (page === "capacity") {
+        vbars(document.getElementById("plan-capacity-chart"), plan.units.map((item) => ({
+          label: item.name,
+          value: item.utilization,
+          color: item.binding ? "#8d2f2f" : "#1f6a56",
+        })));
+      }
+      if (page === "shadow") {
+        hbars(document.getElementById("plan-shadow-chart"), plan.units.map((item) => ({
+          label: item.name,
+          value: item.shadow,
+          color: item.shadow > 0 ? "#a67c3d" : "#1f6a56",
+        })));
+      }
+      if (page === "capital") {
+        hbars(document.getElementById("plan-capital-chart"), plan.projects.map((item) => ({
+          label: item.name,
+          value: item.uplift_q,
+          color: item.adopt ? "#1f6a56" : "#8d2f2f",
+        })));
+      }
+    }
+
+    function showPlan(name) {
+      view.planTab = name;
+      document.querySelectorAll("#plan-subtabs button").forEach((button) => {
+        button.classList.toggle("active", button.dataset.plan === name);
+      });
+      document.querySelectorAll(".plan-page").forEach((page) => {
+        page.hidden = page.id !== `plan-${name}`;
+      });
+      if (view.data) requestAnimationFrame(() => drawPlan(view.data));
+    }
+
     function showTab(name) {
-      ["dashboard", "m1", "m2", "m3", "m4", "data", "tech"].forEach((tab) => {
+      ["dashboard", "credit", "m1", "m2", "m3", "m4", "plan", "data", "bench", "tech"].forEach((tab) => {
         const panel = document.getElementById("panel-" + tab);
         const button = document.getElementById("tab-" + tab);
         if (panel) panel.hidden = tab !== name;
@@ -1567,14 +2005,23 @@
           drawSensitivity(view.data);
         }
         if (name === "m4" && view.allocation) drawAllocationCharts(view.allocation);
+        if (name === "bench") fillBenchmark(view.data);
+        if (name === "plan") {
+          fillPlan(view.data);
+          drawPlan(view.data);
+        }
       };
-      if (name === "dashboard" || name === "m1" || name === "m2" || name === "m3" || name === "m4") requestAnimationFrame(draw);
+      if (name === "dashboard" || name === "m1" || name === "m2" || name === "m3" || name === "m4" || name === "bench" || name === "plan") requestAnimationFrame(draw);
       if (name === "tech") loadTechnology();
       if (name === "data") loadConnection();
     }
 
-    ["dashboard", "m1", "m2", "m3", "m4", "data", "tech"].forEach((tab) => {
+    ["dashboard", "credit", "m1", "m2", "m3", "m4", "plan", "data", "bench", "tech"].forEach((tab) => {
       document.getElementById("tab-" + tab).addEventListener("click", () => showTab(tab));
+    });
+
+    document.querySelectorAll("#plan-subtabs button").forEach((button) => {
+      button.addEventListener("click", () => showPlan(button.dataset.plan));
     });
 
     load().catch(() => {

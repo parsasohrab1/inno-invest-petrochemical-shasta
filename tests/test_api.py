@@ -12,6 +12,8 @@ def test_letter_modules_and_outcomes():
     assert len(package["outcomes"]) == len(OUTCOMES) == 9
     assert package["letter"]["acronym"] == "PSCO"
     assert package["tax_credit"]["registry"] == "https://etebar14.ir"
+    assert package["fuel_certificate"]["venue"] == "بورس انرژی ایران"
+    assert package["fuel_certificate"]["not_on"] == "فرابورس"
 
 
 def test_technology_profile_reports_algorithms_and_coverage():
@@ -48,6 +50,14 @@ def test_health_and_dashboard():
     assert "فناوری و پوشش تست" in page.text
     assert "اتصال و جمع‌آوری داده" in page.text
     assert "پایش لحظه‌ای" in page.text
+    overview = page.text.split('<main id="panel-dashboard">')[1].split("</main>")[0]
+    assert "سازوکار اعتبار مالیاتی" not in overview
+    assert "گواهی کاهش مصرف سوخت" not in overview
+    assert "اگر طرحی مصرف سوخت" not in overview
+    assert "شرح کامل در تب" not in overview
+    assert "outcome-3d" in overview
+    assert "گذار از گزارش گذشته‌نگر" not in overview
+    assert "اعتبار مالیاتی و گواهی سوخت" in page.text
 
 
 def test_package_and_allocation_endpoint():
